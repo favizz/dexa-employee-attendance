@@ -66,3 +66,29 @@ jobs:
       - name: Service logs
         if: failure()
         run: $COMPOSE logs --no-color --tail 200
+
+  release-image:
+    name: Release image on PostgreSQL
+    needs: [backend, web]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start PostgreSQL
+        run: docker compose -p dexa -f docker-compose.yml -f docker-compose.postgres.yml up -d --wait postgres
+      - name: Build the image that Render runs
+        run: docker build -f deploy/Dockerfile -t dexa-app .
+      - name: Run it
+        run: |
+          docker run -d --name app --network dexa_default -p 10000:10000 \
+            -e DB_TYPE=postgres -e DB_HOST=postgres -e DB_PORT=5432 -e DB_USER=dexa -e DB_PASSWORD=dexa_secret \
+            -e AUTH_DB_NAME=dexa_auth -e EMPLOYEE_DB_NAME=dexa_employee -e ATTENDANCE_DB_NAME=dexa_attendance \
+            -e JWT_SECRET=ci-only-secret -e APP_VERSION=${{ github.sha }} dexa-app
+      - name: Wait until sign-in works
+        run: bash backend/scripts/wait-for-api.sh http://localhost:10000/api
+      - name: Smoke test
+        run: bash backend/scripts/smoke-test.sh http://localhost:10000/api
+      - name: The web app is served by the same container
+        run: curl -fsS http://localhost:10000/employees | grep -q '<div id="root">'
+      - name: Container logs
+        if: failure()
+        run: docker logs app --tail 300
