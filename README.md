@@ -14,11 +14,11 @@ My submission for the Dexa Group fullstack developer skill test. It is a WFH att
 [![CI](https://github.com/favizz/dexa-employee-attendance/actions/workflows/ci.yml/badge.svg)](https://github.com/favizz/dexa-employee-attendance/actions/workflows/ci.yml)
 [![Deploy](https://github.com/favizz/dexa-employee-attendance/actions/workflows/deploy.yml/badge.svg)](https://github.com/favizz/dexa-employee-attendance/actions/workflows/deploy.yml)
 
-| Phone: Live Attendance | Phone: HR dashboard | Desktop: attendance monitoring (view only) |
+| Phone: Live Attendance | Phone: camera | Desktop: HR dashboard |
 | --- | --- | --- |
-| ![Live attendance on a phone](docs/screenshots/mobile-live-attendance.png) | ![HR dashboard on a phone](docs/screenshots/mobile-dashboard.png) | ![Attendance monitoring on a desktop](docs/screenshots/desktop-attendance.png) |
+| ![Live attendance on a phone, at home](docs/screenshots/mobile-live-attendance.png) | ![Full-screen camera with the shutter in the thumb zone](docs/screenshots/mobile-camera.png) | ![HR dashboard on a desktop](docs/screenshots/desktop-dashboard.png) |
 
-On a phone the app uses Talenta's mobile layout (bottom tab bar, big Live Attendance button, cards instead of tables) and can be installed to the home screen. On a desktop it uses Talenta's web layout (sidebar and top bar).
+On a phone the app uses a Talenta-style mobile layout (bottom tabs, sheet dialogs, cards instead of tables, full-screen portrait camera with the shutter in the thumb zone) and can be installed to the home screen. On a desktop it uses Talenta's web layout (sidebar, top bar, profile menu). Each clock-in is tagged **WFH**, **WFO** or **Outside** from the device location.
 
 ## Run it
 
@@ -77,7 +77,7 @@ npm test                                      # unit tests for the form rules
 npx playwright install chromium && npx playwright test   # browser tests on desktop and a phone profile
 ```
 
-CI runs all of this on every pull request, with the end-to-end tests on both MySQL and PostgreSQL and the unit tests also on macOS and Windows (see [CONTRIBUTING.md](CONTRIBUTING.md)). Results are in [DOCUMENTATION.md](DOCUMENTATION.md#7-testing).
+CI runs all of this on every pull request, with the end-to-end tests on both MySQL and PostgreSQL and the unit tests also on macOS and Windows (see [CONTRIBUTING.md](CONTRIBUTING.md)). Results are in [DOCUMENTATION.md](DOCUMENTATION.md#10-testing).
 
 ## How the brief is covered
 
