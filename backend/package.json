@@ -4,9 +4,9 @@
   "private": true,
   "description": "NestJS microservices for the Dexa WFH attendance test: gateway, auth, employee and attendance services.",
   "scripts": {
-    "build": "nest build auth && nest build employee",
-    "dev": "concurrently -k -n auth,employee -c blue,green \"nest start auth --watch\" \"nest start employee --watch\"",
-    "start": "concurrently -k -n auth,employee -c blue,green \"node dist/apps/auth/main.js\" \"node dist/apps/employee/main.js\"",
+    "build": "nest build auth && nest build employee && nest build attendance",
+    "dev": "concurrently -k -n auth,employee,attendance -c blue,green,magenta \"nest start auth --watch\" \"nest start employee --watch\" \"nest start attendance --watch\"",
+    "start": "concurrently -k -n auth,employee,attendance -c blue,green,magenta \"node dist/apps/auth/main.js\" \"node dist/apps/employee/main.js\" \"node dist/apps/attendance/main.js\"",
     "test": "jest"
   },
   "dependencies": {
