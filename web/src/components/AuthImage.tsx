@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ImageOff } from 'lucide-react';
-import { tokenStore } from '../api';
+import { API_BASE, tokenStore } from '../api';
 
 // Attendance photos are private, so an <img src> cannot load them directly: fetch with the token, then show a blob URL.
 export function AuthImage({ src, alt, className, onClick }: { src: string; alt: string; className?: string; onClick?: () => void }) {
@@ -9,7 +9,7 @@ export function AuthImage({ src, alt, className, onClick }: { src: string; alt: 
   useEffect(() => {
     let revoked = false; let objectUrl: string | null = null;
     setUrl(null); setFailed(false);
-    fetch(`/api${src}`, { headers: { Authorization: `Bearer ${tokenStore.get() ?? ''}` } })
+    fetch(`${API_BASE}${src}`, { headers: { Authorization: `Bearer ${tokenStore.get() ?? ''}` } })
       .then((r) => (r.ok ? r.blob() : Promise.reject()))
       .then((b) => { if (!revoked) { objectUrl = URL.createObjectURL(b); setUrl(objectUrl); } })
       .catch(() => !revoked && setFailed(true));

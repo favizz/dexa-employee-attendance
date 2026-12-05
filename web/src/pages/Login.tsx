@@ -1,6 +1,7 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Eye, EyeOff, Fingerprint } from 'lucide-react';
+import { warmUp } from '../api';
 import { useAuth } from '../auth';
 import { Alert, Button, Field, Input } from '../components/ui';
 import { LIMITS } from '../limits';
@@ -12,6 +13,7 @@ export function Login() {
   const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  useEffect(() => { warmUp(); }, []); // start the API while the person types
   if (user) return <Navigate to="/dashboard" replace />;
 
   const submit = async (e: FormEvent) => {
