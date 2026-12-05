@@ -1,5 +1,6 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useMemo, useState } from 'react';
 import { api } from '../api';
+import { useConfirm } from '../components/Confirm';
 import { Alert, Button, Field, Input, Modal, Select } from '../components/ui';
 import { EMPLOYMENT_LABEL, todayYmd } from '../format';
 import { HOME_AREAS, RADIUS_OPTIONS } from '../areas';
@@ -22,6 +23,14 @@ export function EmployeeForm({ employee, departments, selfId, onClose, onSaved }
     homeLabel: employee?.homeLabel ?? '', homeLatitude: employee?.homeLatitude?.toString() ?? '', homeLongitude: employee?.homeLongitude?.toString() ?? '',
     homeRadiusM: String(employee?.homeRadiusM ?? LIMITS.homeRadiusM.default),
   });
+  const confirm = useConfirm();
+  const initial = useMemo(() => JSON.stringify(f), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const dirty = JSON.stringify(f) !== initial;
+  // Closing with unsaved edits asks first (Nielsen #3, #5); an untouched form closes at once.
+  const requestClose = async () => {
+    if (busy) return;
+    if (!dirty || await confirm({ title: 'Discard changes?', body: 'Your changes to this employee have not been saved.', confirm: 'Discard changes', cancel: 'Keep editing', danger: true })) onClose();
+  };
   const presetOf = (label: string) => HOME_AREAS.find((a) => a.label === label);
   const [area, setArea] = useState(f.homeLabel ? (presetOf(f.homeLabel) ? f.homeLabel : 'custom') : '');
   const pickArea = (value: string) => {
@@ -51,6 +60,11 @@ export function EmployeeForm({ employee, departments, selfId, onClose, onSaved }
   const submit = async (ev: FormEvent) => {
     ev.preventDefault();
     if (!validate()) return;
+    if (editing && employee!.isActive && !f.isActive && !(await confirm({
+      title: `Deactivate ${employee!.fullName}?`,
+      body: <>They will not be able to sign in or clock in. Their attendance history is kept, and you can activate them again later.</>,
+      confirm: 'Deactivate', danger: true,
+    }))) return;
     setBusy(true); setServerError(null);
     const body: Record<string, unknown> = {
       fullName: f.fullName.trim(), email: f.email.trim(), phone: f.phone.trim(), departmentId: Number(f.departmentId),
@@ -65,8 +79,8 @@ export function EmployeeForm({ employee, departments, selfId, onClose, onSaved }
   };
 
   return (
-    <Modal wide title={editing ? `Edit ${employee!.fullName}` : 'Add employee'} onClose={() => !busy && onClose()}
-      footer={<><Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button><Button type="submit" form="employee-form" loading={busy}>{editing ? 'Save changes' : 'Add employee'}</Button></>}>
+    <Modal wide title={editing ? `Edit ${employee!.fullName}` : 'Add employee'} onClose={requestClose}
+      footer={<><Button variant="ghost" onClick={requestClose} disabled={busy}>Cancel</Button><Button type="submit" form="employee-form" loading={busy}>{editing ? 'Save changes' : 'Add employee'}</Button></>}>
       <form id="employee-form" onSubmit={submit} noValidate>
         {serverError && <Alert>{serverError}</Alert>}
         <h4 className="form-section">Personal data</h4>
