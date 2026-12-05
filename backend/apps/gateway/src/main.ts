@@ -6,11 +6,13 @@ import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module';
+import { originMatcher } from './cors';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.setGlobalPrefix('api');
-  app.enableCors({ origin: (process.env.CORS_ORIGIN ?? 'http://localhost:5173').split(',') });
+  const allowOrigin = originMatcher(process.env.CORS_ORIGIN ?? 'http://localhost:5173');
+  app.enableCors({ origin: (origin, cb) => cb(null, allowOrigin(origin)), maxAge: 600 });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
 
   // Single-container deployments serve the built React app from here, on the same origin as the API.
