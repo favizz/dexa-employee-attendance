@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth';
 import { Layout } from './components/Layout';
 import { Dashboard } from './pages/Dashboard';
+import { LiveAttendance } from './pages/LiveAttendance';
 import { Login } from './pages/Login';
 
 function RequireAuth({ children, hr }: { children: ReactNode; hr?: boolean }) {
@@ -19,6 +20,7 @@ export function App() {
       <Route path="/login" element={<Login />} />
       <Route element={<RequireAuth><Layout /></RequireAuth>}>
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/live-attendance" element={<LiveAttendance />} />
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>

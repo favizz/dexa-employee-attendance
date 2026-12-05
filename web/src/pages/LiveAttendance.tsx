@@ -1,0 +1,124 @@
+import { useCallback, useEffect, useState } from 'react';
+import { CalendarClock, CheckCircle2, LogIn, LogOut } from 'lucide-react';
+import { api } from '../api';
+import { AuthImage } from '../components/AuthImage';
+import { CameraCapture } from '../components/CameraCapture';
+import { LiveClock } from '../components/LiveClock';
+import { useToast } from '../components/Toast';
+import { Alert, Badge, Button, Field, Input, Modal, PageHeader } from '../components/ui';
+import { fmtDate, fmtDuration, fmtTime } from '../format';
+import type { Attendance, Schedule } from '../types';
+
+type Kind = 'in' | 'out';
+
+export function LiveAttendance() {
+  const toast = useToast();
+  const [schedule, setSchedule] = useState<Schedule | null>(null);
+  const [record, setRecord] = useState<Attendance | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [kind, setKind] = useState<Kind | null>(null);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<Kind | null>(null);
+
+  const load = useCallback(() => {
+    api<{ schedule: Schedule; record: Attendance | null }>('/attendance/today')
+      .then((r) => { setSchedule(r.schedule); setRecord(r.record); setLoadError(null); })
+      .catch((e) => setLoadError(e.message));
+  }, []);
+  useEffect(load, [load]);
+
+  const open = (k: Kind) => { setKind(k); setPhoto(null); setNote(''); setSubmitError(null); };
+  const close = () => !busy && setKind(null);
+
+  const submit = async () => {
+    if (!kind || !photo) return;
+    setBusy(true); setSubmitError(null);
+    const form = new FormData();
+    form.append('photo', photo);
+    if (note.trim()) form.append('note', note.trim());
+    try {
+      const r = await api<Attendance>(`/attendance/clock-${kind}`, { method: 'POST', body: form });
+      setRecord(r); setKind(null);
+      toast('success', kind === 'in' ? `Clocked in at ${fmtTime(r.clockInAt)}` : `Clocked out at ${fmtTime(r.clockOutAt)}`);
+    } catch (e) { setSubmitError((e as Error).message); load(); } finally { setBusy(false); }
+  };
+
+  const clockedIn = !!record;
+  const clockedOut = !!record?.clockOutAt;
+
+  return (
+    <>
+      <PageHeader title="Live Attendance" subtitle="Clock in when you start working from home and clock out when you finish." />
+      {loadError && <Alert>{loadError}</Alert>}
+      <div className="live-grid">
+        <section className="card live-card">
+          <LiveClock serverTime={schedule?.serverTime} />
+          <div className="schedule">
+            <CalendarClock size={18} />
+            <div>
+              <span className="muted">Schedule, {schedule ? fmtDate(schedule.workDate, { day: '2-digit', month: 'short', year: 'numeric' }) : '...'}</span>
+              <b>{schedule ? `${schedule.shiftStart} - ${schedule.shiftEnd}` : '--:-- - --:--'}</b>
+            </div>
+          </div>
+          <div className="clock-buttons">
+            <Button onClick={() => open('in')} disabled={!schedule || clockedIn}><LogIn size={18} /> Clock In</Button>
+            <Button variant="secondary" onClick={() => open('out')} disabled={!schedule || !clockedIn || clockedOut}><LogOut size={18} /> Clock Out</Button>
+          </div>
+          {clockedOut && <p className="done-note"><CheckCircle2 size={16} /> You're done for today. Thanks!</p>}
+        </section>
+
+        <section className="card">
+          <h3 className="card-title">Today's attendance log</h3>
+          {!record ? (
+            <p className="muted log-empty">No activity yet. Clock in to start your day.</p>
+          ) : (
+            <ul className="log">
+              <li>
+                <AuthImage src={`/attendance/${record.id}/photo/in`} alt="clock-in photo" className="log-photo" onClick={() => setViewing('in')} />
+                <div className="log-body">
+                  <b>Clock In</b>
+                  <span className="muted">{record.clockInNote || 'No note'}</span>
+                </div>
+                <div className="log-meta">
+                  <b>{fmtTime(record.clockInAt)}</b>
+                  <Badge tone={record.status === 'LATE' ? 'red' : 'green'}>{record.status === 'LATE' ? 'Late' : 'On time'}</Badge>
+                </div>
+              </li>
+              {record.clockOutAt && (
+                <li>
+                  <AuthImage src={`/attendance/${record.id}/photo/out`} alt="clock-out photo" className="log-photo" onClick={() => setViewing('out')} />
+                  <div className="log-body">
+                    <b>Clock Out</b>
+                    <span className="muted">{record.clockOutNote || 'No note'}</span>
+                  </div>
+                  <div className="log-meta">
+                    <b>{fmtTime(record.clockOutAt)}</b>
+                    <span className="muted small">Worked {fmtDuration(record.workMinutes)}</span>
+                  </div>
+                </li>
+              )}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      {kind && (
+        <Modal title={kind === 'in' ? 'Clock In' : 'Clock Out'} onClose={close}
+          footer={<><Button variant="ghost" onClick={close} disabled={busy}>Cancel</Button><Button onClick={submit} loading={busy} disabled={!photo}>{kind === 'in' ? 'Clock In' : 'Clock Out'}</Button></>}>
+          <p className="muted modal-lead">Take a selfie as proof that you are working from home. The time is recorded by the server when you submit.</p>
+          {submitError && <Alert>{submitError}</Alert>}
+          <CameraCapture onChange={setPhoto} />
+          <Field label="Note (optional)">{(id) => <Input id={id} maxLength={255} value={note} onChange={(e) => setNote(e.target.value)} placeholder={kind === 'in' ? 'e.g. Working from home, Bogor' : 'e.g. Finished sprint tasks'} />}</Field>
+        </Modal>
+      )}
+      {viewing && record && (
+        <Modal title={viewing === 'in' ? 'Clock-in photo' : 'Clock-out photo'} onClose={() => setViewing(null)}>
+          <AuthImage src={`/attendance/${record.id}/photo/${viewing}`} alt="attendance photo" className="photo-large" />
+        </Modal>
+      )}
+    </>
+  );
+}
