@@ -29,7 +29,7 @@ export const Select = ({ children, ...p }: SelectHTMLAttributes<HTMLSelectElemen
 type Tone = 'green' | 'red' | 'amber' | 'blue' | 'gray';
 export const Badge = ({ tone = 'gray', children }: { tone?: Tone; children: ReactNode }) => <span className={`badge badge-${tone}`}>{children}</span>;
 
-const COLORS = ['#4B61DD', '#0EA5A4', '#E8833A', '#B04FC6', '#2F9E5A', '#D9475B'];
+const COLORS = ['#3b5bab', '#2f7a72', '#8a5a2b', '#6b4f9e', '#3d7a45', '#9b3f4f']; // muted, all 4.5:1+ with white text
 export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
   const color = COLORS[[...name].reduce((s, c) => s + c.charCodeAt(0), 0) % COLORS.length];
@@ -57,12 +57,13 @@ export function Modal({ title, onClose, children, footer, wide }: { title: strin
   );
 }
 
-export function EmptyState({ icon, title, text }: { icon: ReactNode; title: string; text?: string }) {
+export function EmptyState({ icon, title, text, action }: { icon?: ReactNode; title: string; text?: string; action?: ReactNode }) {
   return (
     <div className="empty">
-      <div className="empty-icon">{icon}</div>
+      {icon && <div className="empty-icon">{icon}</div>}
       <p className="empty-title">{title}</p>
       {text && <p className="empty-text">{text}</p>}
+      {action}
     </div>
   );
 }

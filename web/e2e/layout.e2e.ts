@@ -39,7 +39,7 @@ test('the app is installable: manifest and service worker are served', async ({ 
 test('pages load quickly (navigation timing budget)', async ({ page }) => {
   await signIn(page, 'hr@dexa.test', PASSWORD);
   await page.goto('/dashboard');
-  await expect(page.getByText('Active employees')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: "Today's numbers" })).toBeVisible();
   const t = await page.evaluate(() => {
     const n = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
     return { domContentLoaded: n.domContentLoadedEventEnd, load: n.loadEventEnd, transferKb: Math.round(n.transferSize / 1024) };

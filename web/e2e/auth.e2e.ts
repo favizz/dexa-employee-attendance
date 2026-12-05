@@ -28,8 +28,9 @@ test('HR signs in and sees the layout for this screen size', async ({ page }) =>
     await expect(page.locator('.sidebar')).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
   }
-  await expect(page.getByText('Active employees')).toBeVisible();
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('navigation', { name: "Today's numbers" })).toBeVisible();
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/login$/);
   expect(errors).toEqual([]);
 });
