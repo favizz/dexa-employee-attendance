@@ -1,8 +1,166 @@
 # Dexa Employee Attendance
 
-Fullstack technical test for Dexa Group.
+My submission for the Dexa Group fullstack developer skill test. It is a WFH attendance system modelled on Talenta's Live Attendance:
 
-- **Employee app:** log in and check in for WFH attendance, capturing the date and time and uploading a photo as proof.
-- **HR admin app:** add and update employee master data, and view (read only) submitted attendance.
+- **Employee app (Aplikasi Absensi WFH Karyawan):** employees sign in, then clock in and out with a selfie as proof of working from home. The server records the date and time.
+- **HR app (Aplikasi Monitoring Karyawan):** HR admins add and update employee master data, and view submitted attendance read-only, with photos.
 
-**Stack:** NestJS (TypeScript) microservices, MySQL, React.
+**Stack:** NestJS 11 (TypeScript) microservices over TCP, MySQL 8.4 (PostgreSQL also supported), React 18 + Vite. Everything runs with Docker Compose.
+
+**Live demo:** LIVE_URL (free hosting: the first visit after a quiet spell takes about a minute while the server wakes up). Demo accounts are below.
+
+[![CI](https://github.com/favizz/dexa-employee-attendance/actions/workflows/ci.yml/badge.svg)](https://github.com/favizz/dexa-employee-attendance/actions/workflows/ci.yml)
+[![Deploy](https://github.com/favizz/dexa-employee-attendance/actions/workflows/deploy.yml/badge.svg)](https://github.com/favizz/dexa-employee-attendance/actions/workflows/deploy.yml)
+
+![Live attendance](docs/screenshots/live-attendance.png)
+
+| HR dashboard | Employee directory |
+| --- | --- |
+| ![HR dashboard](docs/screenshots/hr-dashboard.png) | ![Employee directory](docs/screenshots/employee-directory.png) |
+| **Attendance monitoring (view only)** | **Phone width** |
+| ![Attendance monitoring](docs/screenshots/attendance-monitoring.png) | ![Mobile](docs/screenshots/mobile.png) |
+
+The screenshots were taken with Chrome's built-in test camera, which is why the selfies are green shapes.
+
+## Run it
+
+### With Docker (one command)
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:8080 and sign in with a demo account. Every account's password is `Password123!`.
+
+| Role | Email |
+| --- | --- |
+| HR admin | `hr@dexa.test` |
+| Employee | `budi@dexa.test`, `sari@dexa.test`, `andi@dexa.test`, `dewi@dexa.test` |
+
+On the first start MySQL creates one empty database per service (`db/mysql/init.sql`); each service then creates its tables and demo data with its migrations. To start over with clean data, run `docker compose down -v`.
+
+The same stack on PostgreSQL:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.postgres.yml up --build
+```
+
+### Local development
+
+Requirements: Node 20 or later, and Docker (for MySQL only).
+
+```bash
+docker compose up -d mysql                    # MySQL on localhost:3307 with schema + demo data
+
+cd backend && cp .env.example .env && npm install
+npm run dev                                   # auth :4001, employee :4002, attendance :4003, gateway :3000
+
+cd ../web && npm install && npm run dev       # http://localhost:5173 (proxies /api to :3000)
+```
+
+### Tests
+
+```bash
+cd backend
+npm test                                      # unit tests: work-day time zone, late rule, clock-in and photo rules
+bash scripts/smoke-test.sh                    # 29 end-to-end API checks against a running stack
+bash scripts/smoke-test.sh http://localhost:8080/api   # same, through the Docker web container
+bash scripts/prod-check.sh LIVE_URL/api       # read-only check of a deployed instance
+```
+
+CI runs all of this on every pull request, on both MySQL and PostgreSQL (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+
+## How the brief is covered
+
+| Objective in the brief | Where |
+| --- | --- |
+| Proper database structure | Versioned migrations per service (`backend/apps/*/src/migrations`): one database per service, with keys, foreign keys, unique constraints (one attendance per employee per day), check constraints and indexes |
+| Connect to a database | TypeORM in every service (`libs/common/src/database.ts`), on MySQL (mysql2) or PostgreSQL (pg) with the same code |
+| API with the microservices concept | An HTTP gateway and 3 services talking over NestJS TCP transport (diagram below) |
+| CRUD through the API | Employees: create, read, update, deactivate. Attendance: create (clock in), update (clock out), read |
+| Pages in a JavaScript framework | React: login, dashboard, live attendance, my attendance log, employee directory, attendance monitoring |
+| Call the API from the frontend | `web/src/api.ts` (token, errors, 401 handling) |
+| Custom components | `DataTable`, `Modal`, `CameraCapture`, `LiveClock`, `AuthImage`, `PhotoCell`, `Toast`, `Field`, `Badge`, `Avatar` |
+
+## Architecture
+
+```
+ Browser (React)
+     │  HTTPS /api  (JWT bearer)
+     ▼
+ ┌──────────────┐  TCP   ┌──────────────┐   dexa_auth        users
+ │   gateway    │──────▶│ auth-service  │──────────────────▶ (bcrypt, roles)
+ │  HTTP :3000  │        └──────────────┘
+ │ validation,  │  TCP   ┌──────────────┐   dexa_employee    departments, employees
+ │ JWT, roles,  │──────▶│employee-svc   │──────────────────▶
+ │ uploads      │        └──────────────┘
+ │              │  TCP   ┌──────────────┐   dexa_attendance  attendances,
+ │              │──────▶│attendance-svc │──────────────────▶ attendance_photos
+ └──────────────┘        └──────────────┘
+```
+
+- **Gateway** (`backend/apps/gateway`) is the only HTTP entry point. It validates input (class-validator), checks the JWT and role, receives uploads, and composes answers from several services, for example attendance rows enriched with employee names.
+- **Database per service:** each service owns its own MySQL schema and no service reads another service's tables. Cross-service references such as `employee_id` are plain IDs.
+- **Message contracts** live in one place (`libs/common/src/patterns.ts`). Services throw `RpcException({ status, message })`, and the gateway turns that back into the matching HTTP error.
+- **Schema as code:** each service runs its own TypeORM migrations when it starts, including the demo data. The migrations are written once for both MySQL and PostgreSQL.
+- **Consistency without distributed transactions:** creating an employee touches two services, the profile (employee) and the login (auth). If creating the login fails, the gateway deletes the profile again, a compensating step. Updates are reverted the same way.
+
+## API
+
+All routes are under `/api` and need `Authorization: Bearer <token>`, except login and health.
+
+| Method | Path | Who | What |
+| --- | --- | --- | --- |
+| POST | `/auth/login` | public | Returns a token, the user and the employee profile |
+| GET | `/me` | signed in | Current user and profile |
+| GET | `/attendance/today` | signed in | Today's schedule, server time and own record |
+| POST | `/attendance/clock-in` | signed in | multipart: `photo` (JPEG, PNG or WebP, 5 MB max) and an optional `note` |
+| POST | `/attendance/clock-out` | signed in | Same fields as clock-in |
+| GET | `/attendance/me?from&to` | signed in | Own history (last 30 days by default) |
+| GET | `/attendance/:id/photo/:in\|out` | owner or HR | The photo itself |
+| GET | `/employees?search&departmentId&status&page&limit` | HR | Employee directory |
+| GET / POST / PATCH | `/employees`, `/employees/:id` | HR | Read, create (also creates the login) or update (profile, access, status, password reset) |
+| GET | `/departments` | HR | Department list |
+| GET | `/attendance?from&to&search&departmentId&status&page&limit` | HR | All attendance, read only |
+| GET | `/dashboard/summary` | HR | Today's counts |
+
+## Decisions worth knowing
+
+- **The server sets attendance time.** The client never sends a timestamp, so changing the device clock cannot fake attendance. The live clock on the page is synced to the server time.
+- **Work days follow the company time zone** (`APP_TIMEZONE=Asia/Jakarta`), not the server's: a clock-in at 06:30 WIB counts on that WIB date. Times are stored in UTC.
+- **Late rule:** a clock-in after `SHIFT_START` (09:00) is marked late. Shift times come from environment settings.
+- **One record per employee per day.** A unique key enforces it, even when two clock-ins race. Clock-out uses a conditional update for the same reason.
+- **Photos are private and stored in the database.** They are checked by their file content, not only by the declared type, and saved by the attendance service in the same transaction as the clock-in or clock-out, so a record never lacks its photo and containers keep no state. Only the owner or HR can view them; the frontend loads them with the token (`AuthImage`).
+- **HR cannot lock themselves out:** an HR admin cannot deactivate themselves or remove their own HR access. Deactivated employees cannot sign in, and their attendance history is kept.
+- **Database choice:** the brief prefers Oracle or MySQL. MySQL is the default and runs anywhere with one Docker image. The live demo runs on PostgreSQL (Neon) because it has a free managed tier; `DB_TYPE` switches engines with no code changes, and CI tests both. TypeORM also supports Oracle, so adding it would mostly mean another driver and the column types in `columnTypes()`.
+
+## Deployment
+
+```
+ PR ──▶ CI (build, unit, E2E on MySQL + PostgreSQL, release image) ──▶ merge to main
+                                                                          │
+ main ──▶ CI again ──▶ Deploy workflow ──▶ Render deploy hook (exact commit)
+                                     └──▶ wait for /api/health to report that commit ──▶ read-only production check
+```
+
+- **Hosting:** one Render web service (free tier, Singapore) built from `deploy/Dockerfile` and described in `render.yaml`. Free instances have no private network, so the four services run as separate processes in one container (`deploy/run-all.mjs`), still talking over TCP. The gateway also serves the built React app. With Docker Compose, or on a paid plan, each service runs in its own container.
+- **Database:** Neon PostgreSQL in Singapore, one database per service (`dexa_auth`, `dexa_employee`, `dexa_attendance`). Migrations run on deploy.
+- **Secrets:** the database password and JWT secret live in Render's environment settings; the deploy hook URL is a GitHub Actions secret. Nothing secret is in the repository.
+
+## Project layout
+
+```
+backend/                NestJS monorepo
+  apps/gateway          HTTP API, guards, DTO validation, uploads
+  apps/auth             users, bcrypt, JWT
+  apps/employee         departments, employees
+  apps/attendance       clock in/out, photos, summaries
+  libs/common           message patterns, roles, RPC + DB + time helpers
+  scripts/              smoke test, readiness wait, read-only production check
+web/                    React + Vite frontend (served by nginx in Docker)
+  apps/*/src/migrations schema + demo data, per service
+db/mysql, db/postgres   create the empty databases for Docker
+deploy/                 single-container release image for Render
+.github/workflows       CI and continuous deployment
+docker-compose.yml      (+ docker-compose.postgres.yml)
+```
