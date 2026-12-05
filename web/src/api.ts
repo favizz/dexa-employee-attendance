@@ -64,12 +64,16 @@ export async function api<T>(path: string, init: RequestInit & { retry?: boolean
   const method = (req.method ?? 'GET').toUpperCase();
   let res: Response;
   try { res = await fetchWaking(`${API_BASE}${path}`, { ...req, headers }, retry ?? method === 'GET'); }
-  catch { throw new ApiError(0, 'Cannot reach the server. Check your connection and try again.'); }
+  catch { throw new ApiError(0, 'Cannot reach the server. Check your internet connection and try again. Nothing was saved.'); }
   const body = res.headers.get('content-type')?.includes('application/json') ? await res.json() : null;
   if (!res.ok) {
     if (res.status === 401 && token) onUnauthorized();
     const msg = Array.isArray(body?.message) ? body.message.join('. ') : body?.message;
-    throw new ApiError(res.status, msg || `Request failed (${res.status})`);
+    // Say what happened and what to do next (Nielsen #9), never a bare status code.
+    const fallback = res.status === 413 ? 'The photo is too large. Use a photo under 5 MB.'
+      : res.status >= 500 ? 'Something went wrong on our side. Try again in a minute; if it keeps happening, tell HR.'
+      : `The request could not be completed (${res.status}). Try again.`;
+    throw new ApiError(res.status, res.status >= 500 || !msg ? fallback : msg);
   }
   return body as T;
 }

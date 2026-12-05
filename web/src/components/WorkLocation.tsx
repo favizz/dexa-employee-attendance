@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Building2, Home, MapPin, MapPinOff, RefreshCw } from 'lucide-react';
 import { api } from '../api';
 import { Fix, fmtDistance, getFix, LocationError, LocationProblem } from '../location';
@@ -62,6 +63,7 @@ export function WorkLocationPanel({ state, onRetry }: { state: LocationState; on
           <b>{p.title}</b>
           <span>{state.message ?? p.text}</span>
           {p.help && <PermissionHelp kind="location" />}
+          <Link to="/help#location-problems" className="small">More help with location</Link>
           <Button variant="secondary" className="btn-sm" onClick={onRetry}><RefreshCw size={14} /> Check again</Button>
         </div>
       </div>
@@ -78,7 +80,7 @@ export function WorkLocationPanel({ state, onRetry }: { state: LocationState; on
   return (
     <div className={`loc loc-${view.tone}`} role="status">
       {view.icon}
-      <div><b>{view.title}</b><span>{view.text}</span></div>
+      <div><b>{view.title}</b><span>{view.text}</span>{view.tone === 'warn' && <Link to="/help#location" className="small">What does this mean?</Link>}</div>
       <button type="button" className="icon-btn" onClick={onRetry} aria-label="Check location again" title="Check location again"><RefreshCw size={16} /></button>
     </div>
   );
