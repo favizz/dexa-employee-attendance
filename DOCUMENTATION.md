@@ -107,9 +107,9 @@ Unknown fields are rejected (`400`). Every limit is tested at min-1, min, max an
 | --- | --- | --- | --- |
 | Unit (API) | Jest | Input limits at each boundary, CORS allow-list, late rule, Jakarta work day, duplicate clock-in, fake images | 22 tests |
 | Unit (web) | Vitest | Form validation at each boundary | 27 tests |
-| End to end (API) | `backend/scripts/smoke-test.sh` | Sign-in, HR create/update/deactivate, clock in/out with photos, roles, input limits | 37 checks |
+| End to end (API) | `backend/scripts/smoke-test.mjs` | Sign-in, HR create/update/deactivate, clock in/out with photos, roles, input limits | 37 checks |
 | Browser | Playwright, desktop 1280x800 and Pixel 7 | Sign-in, clock in/out with a fake camera, HR add/edit with limit messages, read-only monitoring, roles, no sideways scrolling or clipped content, no console errors, PWA files | 12 tests x 2 screens |
-| Production | `backend/scripts/prod-check.sh` and the read-only Playwright tests | Runs after each deploy; changes no data | 10 checks, 14 browser runs |
+| Production | `backend/scripts/prod-check.mjs` and the read-only Playwright tests | Runs after each deploy; changes no data | 10 checks, 14 browser runs |
 
 CI (GitHub Actions) runs on every pull request: backend build and unit tests; web type check, build and unit tests; the smoke test on MySQL and on PostgreSQL; the browser tests; and the release image on PostgreSQL. `main` only accepts pull requests that pass all of them.
 
@@ -119,8 +119,8 @@ Run them locally:
 cd backend && npm ci && npm test                      # API unit tests
 cd ../web && npm ci && npm test                       # web unit tests
 cd .. && docker compose up --build -d                 # whole stack on http://localhost:8080
-bash backend/scripts/wait-for-api.sh http://localhost:8080/api
-bash backend/scripts/smoke-test.sh http://localhost:8080/api
+node backend/scripts/wait-for-api.mjs http://localhost:8080/api
+node backend/scripts/smoke-test.mjs http://localhost:8080/api
 cd web && npx playwright install chromium && npx playwright test
 ```
 

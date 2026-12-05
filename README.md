@@ -43,35 +43,41 @@ The same stack on PostgreSQL:
 docker compose -f docker-compose.yml -f docker-compose.postgres.yml up --build
 ```
 
-### Local development
+### Local development (macOS, Windows, Linux)
 
-Requirements: Node 20 or later, and Docker (for MySQL only).
+Requirements: Node 20 or later, and Docker: **Docker Desktop** on macOS and Windows (or Colima on macOS), **Docker Engine** with the Compose plugin on Linux. Every command below is the same on all three; the scripts are Node, so no Bash is needed on Windows (PowerShell or Command Prompt both work).
 
 ```bash
-docker compose up -d mysql                    # MySQL on localhost:3307 with schema + demo data
+docker compose up -d mysql                    # MySQL on localhost:3307 (empty databases; services create the tables)
 
-cd backend && cp .env.example .env && npm install
+cd backend
+npm install
+npm run setup                                 # creates .env from .env.example
 npm run dev                                   # auth :4001, employee :4002, attendance :4003, gateway :3000
 
-cd ../web && npm install && npm run dev       # http://localhost:5173 (proxies /api to :3000)
+cd ../web
+npm install
+npm run dev                                   # http://localhost:5173 (proxies /api to :3000)
 ```
+
+On Windows, clone with Git's default settings; `.gitattributes` keeps LF line endings so the Docker builds work. On Linux, run Docker without `sudo` by adding yourself to the `docker` group.
 
 ### Tests
 
 ```bash
 cd backend
-npm test                                      # 22 unit tests: input limits, CORS, late rule, work day, clock-in and photo rules
-bash scripts/smoke-test.sh                    # 37 end-to-end API checks against a running stack
-bash scripts/smoke-test.sh http://localhost:8080/api   # same, through the Docker web container
-bash scripts/prod-check.sh https://dexa-employee-attendance.onrender.com/api   # read-only check of production
-node scripts/load-test.mjs http://localhost:3000/api   # latency percentiles and throughput
+npm test                                      # unit tests: input limits, location rules, CORS, late rule, work day, clock-in and photo rules
+npm run smoke                                 # end-to-end API checks against http://localhost:3000/api
+npm run smoke -- http://localhost:8080/api    # same, through the Docker web container
+npm run prod-check -- https://dexa-employee-attendance.onrender.com/api   # read-only check of production
+npm run load-test -- http://localhost:3000/api   # latency percentiles and throughput
 
 cd ../web
-npm test                                      # 27 unit tests for the form rules
+npm test                                      # unit tests for the form rules
 npx playwright install chromium && npx playwright test   # browser tests on desktop and a phone profile
 ```
 
-CI runs all of this on every pull request, with the end-to-end tests on both MySQL and PostgreSQL (see [CONTRIBUTING.md](CONTRIBUTING.md)). Results are in [DOCUMENTATION.md](DOCUMENTATION.md#7-testing).
+CI runs all of this on every pull request, with the end-to-end tests on both MySQL and PostgreSQL and the unit tests also on macOS and Windows (see [CONTRIBUTING.md](CONTRIBUTING.md)). Results are in [DOCUMENTATION.md](DOCUMENTATION.md#7-testing).
 
 ## How the brief is covered
 
