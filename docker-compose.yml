@@ -1,5 +1,35 @@
-# Local MySQL for development: one empty database per service. Each service creates its own tables
-# with migrations when it starts.  docker compose up -d mysql
+# Whole backend: MySQL + 4 NestJS services.  docker compose up --build  ->  http://localhost:3000/api
+# Each service creates its own tables on start (TypeORM migrations); MySQL only creates the empty databases.
+x-backend-env: &backend-env
+  DB_TYPE: mysql
+  DB_HOST: mysql
+  DB_PORT: 3306
+  DB_USER: dexa
+  DB_PASSWORD: dexa_secret
+  DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
+  AUTH_DB_NAME: dexa_auth
+  EMPLOYEE_DB_NAME: dexa_employee
+  ATTENDANCE_DB_NAME: dexa_attendance
+  JWT_SECRET: ${JWT_SECRET:-dev-only-change-me-3c1f9a7e5b2d4c6a}
+  JWT_EXPIRES_IN: 8h
+  AUTH_HOST: auth
+  AUTH_PORT: 4001
+  EMPLOYEE_HOST: employee
+  EMPLOYEE_PORT: 4002
+  ATTENDANCE_HOST: attendance
+  ATTENDANCE_PORT: 4003
+  GATEWAY_PORT: 3000
+  CORS_ORIGIN: http://localhost:5173
+  APP_TIMEZONE: Asia/Jakarta
+  SHIFT_START: "09:00"
+  SHIFT_END: "18:00"
+
+x-backend: &backend
+  environment: *backend-env
+  restart: unless-stopped
+  depends_on:
+    mysql: { condition: service_healthy }
+
 services:
   mysql:
     image: mysql:8.4
@@ -15,6 +45,24 @@ services:
       interval: 5s
       timeout: 5s
       retries: 30
+
+  auth:
+    <<: *backend
+    build: { context: ./backend, args: { APP: auth } }
+
+  employee:
+    <<: *backend
+    build: { context: ./backend, args: { APP: employee } }
+
+  attendance:
+    <<: *backend
+    build: { context: ./backend, args: { APP: attendance } }
+
+  gateway:
+    <<: *backend
+    build: { context: ./backend, args: { APP: gateway } }
+    depends_on: [auth, employee, attendance]
+    ports: ["3000:3000"]
 
 volumes:
   mysql-data:
