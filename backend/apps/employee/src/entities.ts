@@ -14,7 +14,7 @@ export class Employee {
   @PrimaryGeneratedColumn() id!: number;
   @Column({ name: 'employee_code', length: 20 }) employeeCode!: string;
   @Column({ name: 'full_name', length: 120 }) fullName!: string;
-  @Column({ length: 150 }) email!: string;
+  @Column({ length: 254 }) email!: string;
   @Column({ type: 'varchar', length: 30, nullable: true }) phone!: string | null;
   @Column({ name: 'department_id' }) departmentId!: number;
   @ManyToOne(() => Department, { eager: true })
