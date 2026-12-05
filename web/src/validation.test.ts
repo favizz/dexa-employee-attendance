@@ -6,6 +6,7 @@ const today = new Date('2026-12-05T00:00:00Z');
 const valid: EmployeeFormValues = {
   fullName: 'Budi Santoso', email: 'budi@dexa.test', phone: '0812-3456-7890', departmentId: '2',
   jobPosition: 'Backend Engineer', joinDate: '2024-01-08', password: 'Welcome123',
+  homeLabel: 'Bekasi Barat, Bekasi', homeLatitude: '-6.234', homeLongitude: '106.99', homeRadiusM: '100',
 };
 const check = (patch: Partial<EmployeeFormValues>, editing = false) => validateEmployee({ ...valid, ...patch }, { editing }, today);
 const name = (n: number) => 'A' + 'b'.repeat(n - 1);
@@ -46,6 +47,18 @@ describe('validateEmployee (same limits as the API)', () => {
     ['password', 'x'.repeat(LIMITS.password.max + 1), true],
     ['password', '🔒'.repeat(18), false], // 72 bytes
     ['password', '🔒'.repeat(18) + 'x', true], // 73 bytes
+    ['homeLabel', '', true],
+    ['homeLatitude', '', true],
+    ['homeLatitude', '-11.5', false],
+    ['homeLatitude', '-11.6', true],
+    ['homeLatitude', '51.5', true], // London
+    ['homeLongitude', '141.5', false],
+    ['homeLongitude', '141.6', true],
+    ['homeLongitude', 'east', true],
+    ['homeRadiusM', '49', true],
+    ['homeRadiusM', '50', false],
+    ['homeRadiusM', '500', false],
+    ['homeRadiusM', '501', true],
   ] as const)('%s = %j -> error: %s', (field, value, hasError) => {
     expect(Boolean(check({ [field]: value })[field])).toBe(hasError);
   });

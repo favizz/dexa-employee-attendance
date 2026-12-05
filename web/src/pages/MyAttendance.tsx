@@ -3,6 +3,7 @@ import { CalendarX } from 'lucide-react';
 import { api, qs } from '../api';
 import { Column, DataTable } from '../components/DataTable';
 import { PhotoCell } from '../components/PhotoCell';
+import { WorkModeBadge } from '../components/WorkModeBadge';
 import { Alert, Badge, EmptyState, Field, Input, PageHeader } from '../components/ui';
 import { daysAgoYmd, fmtDate, fmtDuration, fmtTime, todayYmd } from '../format';
 import type { Attendance } from '../types';
@@ -30,6 +31,7 @@ export function MyAttendance() {
     { key: 'out', header: 'Clock out', render: (a) => fmtTime(a.clockOutAt) },
     { key: 'dur', header: 'Work hours', render: (a) => fmtDuration(a.workMinutes) },
     { key: 'status', header: 'Status', render: (a) => <Badge tone={a.status === 'LATE' ? 'red' : 'green'}>{a.status === 'LATE' ? 'Late' : 'On time'}</Badge> },
+    { key: 'loc', header: 'Location', render: (a) => <WorkModeBadge loc={a.clockInLocation} mode={a.workMode} /> },
     { key: 'note', header: 'Note', render: (a) => <span className="muted clamp">{a.clockInNote || '-'}</span> },
     { key: 'photo', header: 'Photos', render: (a) => <PhotoCell a={a} /> },
   ];

@@ -22,6 +22,7 @@ export const EMPLOYEE = {
   REMOVE: 'employee.remove',
   STATS: 'employee.stats',
   DEPARTMENTS: 'employee.departments',
+  WORK_PLACES: 'employee.work_places',
 } as const;
 
 export const ATTENDANCE = {

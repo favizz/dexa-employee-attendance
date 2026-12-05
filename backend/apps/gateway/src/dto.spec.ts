@@ -12,6 +12,7 @@ const bad = <T extends object>(cls: new () => T, body: object, field: string) =>
 const valid = {
   fullName: 'Budi Santoso', email: 'budi.santoso@dexa.test', phone: '0812-3456-7890', departmentId: 2,
   jobPosition: 'Backend Engineer', employmentStatus: 'PERMANENT', joinDate: '2024-01-08', password: 'Welcome123',
+  homeLabel: 'Bekasi Barat, Bekasi', homeLatitude: -6.234, homeLongitude: 106.99,
 };
 const name = (n: number) => 'A' + 'b'.repeat(n - 1);
 const with_ = (patch: object) => ({ ...valid, ...patch });
@@ -88,6 +89,21 @@ describe('CreateEmployeeDto limits', () => {
     bad(CreateEmployeeDto, with_({ joinDate: '08/01/2024' }), 'joinDate');
   });
 
+  it('home location: required, inside Indonesia, radius 50-500 m', () => {
+    bad(CreateEmployeeDto, with_({ homeLatitude: undefined }), 'homeLatitude');
+    ok(CreateEmployeeDto, with_({ homeLatitude: LIMITS.latitude.min }), 'homeLatitude');
+    bad(CreateEmployeeDto, with_({ homeLatitude: LIMITS.latitude.min - 0.1 }), 'homeLatitude');
+    bad(CreateEmployeeDto, with_({ homeLatitude: 51.5 }), 'homeLatitude'); // London
+    ok(CreateEmployeeDto, with_({ homeLongitude: LIMITS.longitude.max }), 'homeLongitude');
+    bad(CreateEmployeeDto, with_({ homeLongitude: LIMITS.longitude.max + 0.1 }), 'homeLongitude');
+    bad(CreateEmployeeDto, with_({ homeLongitude: 'east' }), 'homeLongitude');
+    bad(CreateEmployeeDto, with_({ homeRadiusM: 49 }), 'homeRadiusM');
+    ok(CreateEmployeeDto, with_({ homeRadiusM: 50 }), 'homeRadiusM');
+    ok(CreateEmployeeDto, with_({ homeRadiusM: 500 }), 'homeRadiusM');
+    bad(CreateEmployeeDto, with_({ homeRadiusM: 501 }), 'homeRadiusM');
+    bad(CreateEmployeeDto, with_({ homeLabel: 'X' }), 'homeLabel');
+  });
+
   it('rejects unknown departments ids and statuses', () => {
     bad(CreateEmployeeDto, with_({ departmentId: 0 }), 'departmentId');
     bad(CreateEmployeeDto, with_({ employmentStatus: 'FREELANCE' }), 'employmentStatus');
@@ -113,6 +129,16 @@ describe('other inputs', () => {
     bad(LoginDto, { email: 'hr@dexa.test', password: '' }, 'password');
     bad(LoginDto, { email: 'hr@dexa.test', password: 'x'.repeat(LIMITS.password.max + 1) }, 'password');
   });
+  it('clock-in location: required, real coordinates, accuracy 0-100 km', () => {
+    const at = { latitude: '-6.595', longitude: '106.816', accuracy: '12' }; // multipart sends strings
+    ok(ClockDto, at, 'latitude');
+    bad(ClockDto, { ...at, latitude: undefined }, 'latitude');
+    bad(ClockDto, { ...at, latitude: '91' }, 'latitude');
+    bad(ClockDto, { ...at, longitude: '-181' }, 'longitude');
+    bad(ClockDto, { ...at, accuracy: '-1' }, 'accuracy');
+    bad(ClockDto, { ...at, accuracy: 'abc' }, 'accuracy');
+  });
+
   it('attendance note: at most 255 characters', () => {
     ok(ClockDto, { note: 'x'.repeat(LIMITS.note.max) }, 'note');
     bad(ClockDto, { note: 'x'.repeat(LIMITS.note.max + 1) }, 'note');

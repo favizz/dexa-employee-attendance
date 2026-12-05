@@ -13,3 +13,6 @@ export const todayYmd = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ })
 export const daysAgoYmd = (n: number) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(Date.now() - n * 86400000));
 
 export const EMPLOYMENT_LABEL: Record<string, string> = { PERMANENT: 'Permanent', CONTRACT: 'Contract', PROBATION: 'Probation', INTERN: 'Internship' };
+
+export const WORK_MODE_LABEL: Record<string, string> = { WFH: 'WFH', WFO: 'WFO', OUTSIDE: 'Outside', UNVERIFIED: 'Unverified' };
+export const WORK_MODE_TONE: Record<string, 'green' | 'blue' | 'amber' | 'gray'> = { WFH: 'green', WFO: 'blue', OUTSIDE: 'amber', UNVERIFIED: 'gray' };

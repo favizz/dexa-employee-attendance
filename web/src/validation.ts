@@ -3,6 +3,7 @@ import { LIMITS, maxJoinDate, PATTERNS, phoneDigits, utf8Bytes } from './limits'
 // Form checks that mirror the API's DTO rules, so people see the problem before they submit.
 export interface EmployeeFormValues {
   fullName: string; email: string; phone: string; departmentId: string; jobPosition: string; joinDate: string; password: string;
+  homeLabel: string; homeLatitude: string; homeLongitude: string; homeRadiusM: string;
 }
 export type FormErrors = Partial<Record<keyof EmployeeFormValues, string>>;
 
@@ -46,5 +47,16 @@ export function validateEmployee(f: EmployeeFormValues, { editing }: { editing: 
     else if (len(f.password) > L.password.max) e.password = `At most ${L.password.max} characters`;
     else if (utf8Bytes(f.password) > L.password.maxBytes) e.password = 'Too many emoji or special symbols; use fewer';
   }
+  const label = f.homeLabel.trim();
+  if (len(label) < 2) e.homeLabel = 'Choose the home area';
+  else if (len(label) > 100) e.homeLabel = 'Use at most 100 characters';
+  const lat = Number(f.homeLatitude);
+  const lng = Number(f.homeLongitude);
+  if (f.homeLatitude.trim() === '' || !Number.isFinite(lat)) e.homeLatitude = 'Enter a latitude, like -6.2345';
+  else if (lat < L.latitude.min || lat > L.latitude.max) e.homeLatitude = `Must be in Indonesia (${L.latitude.min} to ${L.latitude.max})`;
+  if (f.homeLongitude.trim() === '' || !Number.isFinite(lng)) e.homeLongitude = 'Enter a longitude, like 106.8456';
+  else if (lng < L.longitude.min || lng > L.longitude.max) e.homeLongitude = `Must be in Indonesia (${L.longitude.min} to ${L.longitude.max})`;
+  const r = Number(f.homeRadiusM);
+  if (!Number.isInteger(r) || r < L.homeRadiusM.min || r > L.homeRadiusM.max) e.homeRadiusM = `Between ${L.homeRadiusM.min} and ${L.homeRadiusM.max} m`;
   return e;
 }

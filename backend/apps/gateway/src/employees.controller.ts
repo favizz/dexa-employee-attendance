@@ -17,7 +17,7 @@ export class EmployeesController {
 
   @Get('employees/:id')
   async get(@Param('id', ParseIntPipe) id: number) {
-    const employee = await this.svc.employee(EMPLOYEE.GET, { id });
+    const employee = await this.svc.employee(EMPLOYEE.GET, { id, withHome: true }); // HR's edit form needs the coordinates
     const account = await this.svc.auth(AUTH.GET_USER, { employeeId: id }).catch(() => null);
     return { ...employee, account };
   }
@@ -43,7 +43,7 @@ export class EmployeesController {
       throw new BadRequestException('You cannot deactivate yourself or remove your own HR access');
     }
     const { password, role, ...profile } = dto;
-    const before = await this.svc.employee(EMPLOYEE.GET, { id });
+    const before = await this.svc.employee(EMPLOYEE.GET, { id, withHome: true });
     const employee = Object.keys(profile).length ? await this.svc.employee(EMPLOYEE.UPDATE, { id, data: profile }) : before;
 
     const accountPatch: Record<string, unknown> = {};
@@ -56,8 +56,10 @@ export class EmployeesController {
       try { account = await this.svc.auth(AUTH.UPDATE_USER, { employeeId: id, ...accountPatch }); }
       catch (e) {
         // Keep both services consistent: put the profile back the way it was.
-        const { fullName, email, phone, departmentId, jobPosition, employmentStatus, joinDate, isActive } = before;
-        await this.svc.employee(EMPLOYEE.UPDATE, { id, data: { fullName, email, phone, departmentId, jobPosition, employmentStatus, joinDate, isActive } }).catch(() => undefined);
+        const { fullName, email, phone, departmentId, jobPosition, employmentStatus, joinDate, isActive, homeLabel, homeLatitude, homeLongitude, homeRadiusM } = before;
+        await this.svc.employee(EMPLOYEE.UPDATE, {
+          id, data: { fullName, email, phone, departmentId, jobPosition, employmentStatus, joinDate, isActive, homeLabel, homeLatitude, homeLongitude, homeRadiusM },
+        }).catch(() => undefined);
         throw e;
       }
     } else {
