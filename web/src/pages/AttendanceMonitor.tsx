@@ -4,6 +4,7 @@ import { api, qs } from '../api';
 import { LIMITS } from '../limits';
 import { Column, DataTable } from '../components/DataTable';
 import { PhotoCell } from '../components/PhotoCell';
+import { WorkModeBadge } from '../components/WorkModeBadge';
 import { Alert, Avatar, Badge, EmptyState, Field, Input, PageHeader, Select } from '../components/ui';
 import { daysAgoYmd, fmtDate, fmtDuration, fmtTime, todayYmd } from '../format';
 import type { Attendance, Department, Paged } from '../types';
@@ -19,6 +20,7 @@ export function AttendanceMonitor() {
   const [q, setQ] = useState('');
   const [departmentId, setDepartmentId] = useState('');
   const [status, setStatus] = useState('');
+  const [workMode, setWorkMode] = useState('');
   const [page, setPage] = useState(1);
   const [data, setData] = useState<Paged<Attendance> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -29,11 +31,11 @@ export function AttendanceMonitor() {
   useEffect(() => {
     if (!from || !to) return;
     setLoading(true);
-    api<Paged<Attendance>>(`/attendance${qs({ from, to, search: q, departmentId, status, page, limit: LIMIT })}`)
+    api<Paged<Attendance>>(`/attendance${qs({ from, to, search: q, departmentId, status, workMode, page, limit: LIMIT })}`)
       .then((r) => { setData(r); setError(null); })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
-  }, [from, to, q, departmentId, status, page]);
+  }, [from, to, q, departmentId, status, page, workMode]);
 
   const columns: Column<Attendance>[] = [
     { key: 'name', header: 'Employee', render: (a) => <div className="person"><Avatar name={a.employee?.fullName ?? '?'} size={32} /><div><b>{a.employee?.fullName ?? `#${a.employeeId}`}</b><span className="muted small">{a.employee?.employeeCode} · {a.employee?.departmentName}</span></div></div> },
@@ -42,6 +44,7 @@ export function AttendanceMonitor() {
     { key: 'out', header: 'Clock out', render: (a) => fmtTime(a.clockOutAt) },
     { key: 'dur', header: 'Work hours', render: (a) => fmtDuration(a.workMinutes) },
     { key: 'st', header: 'Status', render: (a) => <Badge tone={a.status === 'LATE' ? 'red' : 'green'}>{a.status === 'LATE' ? 'Late' : 'On time'}</Badge> },
+    { key: 'loc', header: 'Location', render: (a) => <WorkModeBadge loc={a.clockInLocation} mode={a.workMode} /> },
     { key: 'note', header: 'Note', render: (a) => <span className="muted clamp">{a.clockInNote || '-'}</span> },
     { key: 'photo', header: 'Photos', render: (a) => <PhotoCell a={a} /> },
   ];
@@ -56,6 +59,9 @@ export function AttendanceMonitor() {
         </Select>
         <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} aria-label="Attendance status">
           <option value="">All status</option><option value="ON_TIME">On time</option><option value="LATE">Late</option>
+        </Select>
+        <Select value={workMode} onChange={(e) => { setWorkMode(e.target.value); setPage(1); }} aria-label="Work location">
+          <option value="">All locations</option><option value="WFH">WFH (home)</option><option value="WFO">WFO (office)</option><option value="OUTSIDE">Outside</option><option value="UNVERIFIED">Unverified</option>
         </Select>
         <Field label="From">{(id) => <Input id={id} type="date" value={from} max={to} onChange={(e) => { setFrom(e.target.value); setPage(1); }} />}</Field>
         <Field label="To">{(id) => <Input id={id} type="date" value={to} min={from} max={todayYmd()} onChange={(e) => { setTo(e.target.value); setPage(1); }} />}</Field>
