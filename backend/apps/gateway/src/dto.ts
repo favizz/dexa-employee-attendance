@@ -1,9 +1,9 @@
 import { Transform, Type } from 'class-transformer';
 import {
-  IsBoolean, IsDateString, IsEmail, IsEnum, IsIn, IsInt, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, MinLength,
+  IsBoolean, IsDateString, IsEmail, IsEnum, IsIn, IsInt, IsNumber, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, MinLength,
   ValidateBy, ValidationOptions,
 } from 'class-validator';
-import { AttendanceStatus, EmploymentStatus, LIMITS, maxJoinDate, PATTERNS, phoneDigits, Role, utf8Bytes } from '@app/common';
+import { AttendanceStatus, EmploymentStatus, LIMITS, maxJoinDate, PATTERNS, phoneDigits, Role, utf8Bytes, WorkMode } from '@app/common';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 const L = LIMITS;
@@ -54,6 +54,11 @@ export class CreateEmployeeDto {
   @IsDateString({ strict: true }, { message: 'Join date must be YYYY-MM-DD' }) @IsJoinDate() joinDate!: string;
   @IsOptional() @IsEnum(Role) role?: Role;
   @IsPassword() password!: string;
+  // Home location for the WFH check (must be in Indonesia).
+  @Transform(trim) @IsString() @Length(2, 100, { message: 'Home area must be 2-100 characters' }) homeLabel!: string;
+  @Type(() => Number) @IsNumber({}, { message: 'Home latitude must be a number' }) @Min(L.latitude.min, { message: `Home latitude must be between ${L.latitude.min} and ${L.latitude.max} (Indonesia)` }) @Max(L.latitude.max, { message: `Home latitude must be between ${L.latitude.min} and ${L.latitude.max} (Indonesia)` }) homeLatitude!: number;
+  @Type(() => Number) @IsNumber({}, { message: 'Home longitude must be a number' }) @Min(L.longitude.min, { message: `Home longitude must be between ${L.longitude.min} and ${L.longitude.max} (Indonesia)` }) @Max(L.longitude.max, { message: `Home longitude must be between ${L.longitude.min} and ${L.longitude.max} (Indonesia)` }) homeLongitude!: number;
+  @Type(() => Number) @IsOptional() @IsInt() @Min(L.homeRadiusM.min) @Max(L.homeRadiusM.max) homeRadiusM?: number;
 }
 
 export class UpdateEmployeeDto {
@@ -68,6 +73,11 @@ export class UpdateEmployeeDto {
   @IsOptional() @IsBoolean() isActive?: boolean;
   @IsOptional() @IsEnum(Role) role?: Role;
   @IsOptional() @IsPassword() password?: string;
+  // Home location for the WFH check (must be in Indonesia).
+  @Transform(trim) @IsOptional() @IsString() @Length(2, 100, { message: 'Home area must be 2-100 characters' }) homeLabel?: string;
+  @Type(() => Number) @IsOptional() @IsNumber({}, { message: 'Home latitude must be a number' }) @Min(L.latitude.min, { message: `Home latitude must be between ${L.latitude.min} and ${L.latitude.max} (Indonesia)` }) @Max(L.latitude.max, { message: `Home latitude must be between ${L.latitude.min} and ${L.latitude.max} (Indonesia)` }) homeLatitude?: number;
+  @Type(() => Number) @IsOptional() @IsNumber({}, { message: 'Home longitude must be a number' }) @Min(L.longitude.min, { message: `Home longitude must be between ${L.longitude.min} and ${L.longitude.max} (Indonesia)` }) @Max(L.longitude.max, { message: `Home longitude must be between ${L.longitude.min} and ${L.longitude.max} (Indonesia)` }) homeLongitude?: number;
+  @Type(() => Number) @IsOptional() @IsInt() @Min(L.homeRadiusM.min) @Max(L.homeRadiusM.max) homeRadiusM?: number;
 }
 
 export class ListEmployeesQuery {
@@ -87,10 +97,18 @@ export class ListAttendanceQuery extends DateRangeQuery {
   @IsOptional() @IsString() @MaxLength(L.search.max) search?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) departmentId?: number;
   @IsOptional() @IsEnum(AttendanceStatus) status?: AttendanceStatus;
+  @IsOptional() @IsIn(['WFH', 'WFO', 'OUTSIDE', 'UNVERIFIED']) workMode?: WorkMode;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit?: number;
 }
 
-export class ClockDto {
+/** The device position from the browser's Geolocation API. Multipart fields arrive as strings, hence @Type. */
+export class LocationDto {
+  @Type(() => Number) @IsNumber({}, { message: 'Your location is required (latitude missing)' }) @Min(-90) @Max(90) latitude!: number;
+  @Type(() => Number) @IsNumber({}, { message: 'Your location is required (longitude missing)' }) @Min(-180) @Max(180) longitude!: number;
+  @Type(() => Number) @IsNumber({}, { message: 'Location accuracy is required' }) @Min(0) @Max(100_000) accuracy!: number;
+}
+
+export class ClockDto extends LocationDto {
   @Transform(trim) @IsOptional() @IsString() @MaxLength(L.note.max, { message: `Note must be at most ${L.note.max} characters` }) note?: string;
 }

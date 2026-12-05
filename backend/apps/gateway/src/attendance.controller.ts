@@ -1,10 +1,10 @@
-import { BadRequestException, Body, Controller, ForbiddenException, Get, Param, ParseIntPipe, ParseEnumPipe, Post, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, ForbiddenException, Get, HttpCode, Param, ParseIntPipe, ParseEnumPipe, Post, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { memoryStorage } from 'multer';
-import { ATTENDANCE, AuthUser, EMPLOYEE, LIMITS, Role } from '@app/common';
+import { ATTENDANCE, AuthUser, classifyLocation, EMPLOYEE, LIMITS, Place, Role } from '@app/common';
 import { Services } from './clients';
-import { ClockDto, DateRangeQuery, ListAttendanceQuery } from './dto';
+import { ClockDto, DateRangeQuery, ListAttendanceQuery, LocationDto } from './dto';
 import { CurrentUser, Roles } from './security';
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -22,20 +22,32 @@ export class AttendanceController {
     return { base64: file.buffer.toString('base64'), mimeType: file.mimetype };
   }
 
+  private places(employeeId: number) { return this.svc.employee<Place[]>(EMPLOYEE.WORK_PLACES, { employeeId }); }
+  private fix(dto: LocationDto) { return { latitude: dto.latitude, longitude: dto.longitude, accuracyM: dto.accuracy }; }
+
   // ---------- employee self-service ----------
+
+  /** Where am I? Lets the app show "At home, 35 m" before clocking in. Returns no coordinates of any place. */
+  @Post('attendance/location-check')
+  @HttpCode(200)
+  async locationCheck(@CurrentUser() user: AuthUser, @Body() dto: LocationDto) {
+    return classifyLocation(this.fix(dto), await this.places(user.employeeId));
+  }
   @Get('attendance/today')
   today(@CurrentUser() user: AuthUser) { return this.svc.attendance(ATTENDANCE.TODAY, { employeeId: user.employeeId }); }
 
   @Post('attendance/clock-in')
   @UseInterceptors(upload)
-  clockIn(@CurrentUser() user: AuthUser, @UploadedFile() file: Express.Multer.File, @Body() dto: ClockDto) {
-    return this.svc.attendance(ATTENDANCE.CLOCK_IN, { employeeId: user.employeeId, photo: this.photoPayload(file), note: dto.note });
+  async clockIn(@CurrentUser() user: AuthUser, @UploadedFile() file: Express.Multer.File, @Body() dto: ClockDto) {
+    const photo = this.photoPayload(file);
+    return this.svc.attendance(ATTENDANCE.CLOCK_IN, { employeeId: user.employeeId, photo, note: dto.note, fix: this.fix(dto), places: await this.places(user.employeeId) });
   }
 
   @Post('attendance/clock-out')
   @UseInterceptors(upload)
-  clockOut(@CurrentUser() user: AuthUser, @UploadedFile() file: Express.Multer.File, @Body() dto: ClockDto) {
-    return this.svc.attendance(ATTENDANCE.CLOCK_OUT, { employeeId: user.employeeId, photo: this.photoPayload(file), note: dto.note });
+  async clockOut(@CurrentUser() user: AuthUser, @UploadedFile() file: Express.Multer.File, @Body() dto: ClockDto) {
+    const photo = this.photoPayload(file);
+    return this.svc.attendance(ATTENDANCE.CLOCK_OUT, { employeeId: user.employeeId, photo, note: dto.note, fix: this.fix(dto), places: await this.places(user.employeeId) });
   }
 
   @Get('attendance/me')
@@ -65,7 +77,7 @@ export class AttendanceController {
         if (employeeIds.length >= r.total || !r.data.length) break;
       }
     }
-    const result = await this.svc.attendance<{ data: { employeeId: number }[] }>(ATTENDANCE.LIST, { from: q.from, to: q.to, status: q.status, page: q.page, limit: q.limit, employeeIds });
+    const result = await this.svc.attendance<{ data: { employeeId: number }[] }>(ATTENDANCE.LIST, { from: q.from, to: q.to, status: q.status, workMode: q.workMode, page: q.page, limit: q.limit, employeeIds });
     const ids = [...new Set(result.data.map((a) => a.employeeId))];
     const people = await this.svc.employee<any[]>(EMPLOYEE.GET_MANY, { ids });
     const byId = new Map(people.map((p) => [p.id, p]));
