@@ -7,6 +7,8 @@ import { Alert, Button, Field, Input } from '../components/ui';
 import { LIMITS } from '../limits';
 
 const DEMO = [{ label: 'HR admin', email: 'hr@dexa.test' }, { label: 'Employee', email: 'budi@dexa.test' }];
+// The demo accounts are public on purpose for this test. A real deployment builds with VITE_SHOW_DEMO_ACCOUNTS=false.
+const SHOW_DEMO = import.meta.env.VITE_SHOW_DEMO_ACCOUNTS !== 'false';
 
 export function Login() {
   const { user, login } = useAuth();
@@ -41,12 +43,12 @@ export function Login() {
           )}</Field>
           <Button type="submit" loading={busy} className="btn-block btn-lg" disabled={!email || !password}>Sign in</Button>
         </form>
-        <div className="demo-accounts card">
+        {SHOW_DEMO && <div className="demo-accounts card">
           <p>Demo accounts, password <code>Password123!</code></p>
           <div>{DEMO.map((d) => (
             <Button key={d.email} type="button" variant="secondary" className="btn-sm" onClick={() => { setEmail(d.email); setPassword('Password123!'); }}>{d.label}: {d.email}</Button>
           ))}</div>
-        </div>
+        </div>}
         <p className="login-foot">Dexa Group · Work from home attendance</p>
       </div>
     </div>
