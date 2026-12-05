@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ColumnType, QueryFailedError, QueryRunner } from 'typeorm';
 
-// Migrations and entities stay portable between SQL engines; MySQL is the engine in use.
+// MySQL is the default (local and Docker). PostgreSQL is used for the cloud deployment (Neon).
 export type Dialect = 'mysql' | 'postgres';
 export const dialect = (): Dialect => (process.env.DB_TYPE === 'postgres' ? 'postgres' : 'mysql');
 
@@ -28,24 +28,33 @@ export const isUniqueViolation = (e: unknown): boolean => {
 export function databaseFor(dbNameKey: string, entities: Function[], migrations: Function[] = []): DynamicModule {
   return TypeOrmModule.forRootAsync({
     inject: [ConfigService],
-    useFactory: (config: ConfigService) => ({
-      type: 'mysql' as const,
-      host: config.get<string>('DB_HOST', '127.0.0.1'),
-      port: Number(config.get('DB_PORT', 3306)),
-      username: config.get<string>('DB_USER'),
-      password: config.get<string>('DB_PASSWORD'),
-      database: config.get<string>(dbNameKey),
-      entities,
-      migrations,
-      migrationsRun: true,
-      synchronize: false,
-      timezone: 'Z',
-      dateStrings: ['DATE'],
-      // MySQL 8's default login (caching_sha2_password) needs TLS or the server's RSA key on a fresh connection.
-      // DB_SSL=true uses TLS; DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true is only meant for the local Docker database.
-      ssl: config.get('DB_SSL') === 'true' ? { rejectUnauthorized: config.get('DB_SSL_REJECT_UNAUTHORIZED') !== 'false' } : undefined,
-      extra: { allowPublicKeyRetrieval: config.get('DB_ALLOW_PUBLIC_KEY_RETRIEVAL') === 'true' },
-    }),
+    useFactory: (config: ConfigService) => {
+      const ssl = config.get('DB_SSL') === 'true' ? { rejectUnauthorized: config.get('DB_SSL_REJECT_UNAUTHORIZED') !== 'false' } : undefined;
+      const common = {
+        host: config.get<string>('DB_HOST', '127.0.0.1'),
+        username: config.get<string>('DB_USER'),
+        password: config.get<string>('DB_PASSWORD'),
+        database: config.get<string>(dbNameKey),
+        entities,
+        migrations,
+        migrationsRun: true,
+        synchronize: false,
+        ssl,
+      };
+      if (dialect() === 'postgres') {
+        return { ...common, type: 'postgres' as const, port: Number(config.get('DB_PORT', 5432)), migrationsTransactionMode: 'each' as const };
+      }
+      return {
+        ...common,
+        type: 'mysql' as const,
+        port: Number(config.get('DB_PORT', 3306)),
+        timezone: 'Z',
+        dateStrings: ['DATE'],
+        // MySQL 8's default login (caching_sha2_password) needs TLS or the server's RSA key on a fresh connection.
+        // DB_SSL=true uses TLS; DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true is only meant for the local Docker database.
+        extra: { allowPublicKeyRetrieval: config.get('DB_ALLOW_PUBLIC_KEY_RETRIEVAL') === 'true' },
+      };
+    },
   });
 }
 
