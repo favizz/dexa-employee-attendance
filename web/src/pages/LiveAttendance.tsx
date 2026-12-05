@@ -7,6 +7,7 @@ import { LiveClock } from '../components/LiveClock';
 import { useToast } from '../components/Toast';
 import { Alert, Badge, Button, Field, Input, Modal, PageHeader } from '../components/ui';
 import { fmtDate, fmtDuration, fmtTime } from '../format';
+import { LIMITS } from '../limits';
 import type { Attendance, Schedule } from '../types';
 
 type Kind = 'in' | 'out';
@@ -111,7 +112,7 @@ export function LiveAttendance() {
           <p className="muted modal-lead">Take a selfie as proof that you are working from home. The time is recorded by the server when you submit.</p>
           {submitError && <Alert>{submitError}</Alert>}
           <CameraCapture onChange={setPhoto} />
-          <Field label="Note (optional)">{(id) => <Input id={id} maxLength={255} value={note} onChange={(e) => setNote(e.target.value)} placeholder={kind === 'in' ? 'e.g. Working from home, Bogor' : 'e.g. Finished sprint tasks'} />}</Field>
+          <Field label="Note (optional)" hint={`${note.length}/${LIMITS.note.max}`}>{(id) => <Input id={id} maxLength={LIMITS.note.max} value={note} onChange={(e) => setNote(e.target.value)} placeholder={kind === 'in' ? 'e.g. Working from home, Bogor' : 'e.g. Finished sprint tasks'} />}</Field>
         </Modal>
       )}
       {viewing && record && (

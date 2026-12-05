@@ -1,10 +1,10 @@
 import { HttpStatus } from '@nestjs/common';
-import { rpcError } from '@app/common';
+import { LIMITS, rpcError } from '@app/common';
 
 export interface PhotoInput { base64: string; mimeType: string }
 export interface ValidPhoto { mimeType: string; bytes: Buffer }
 
-export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+export const MAX_PHOTO_BYTES = LIMITS.photoBytes;
 
 // Trust the file's first bytes, not the declared type.
 const MAGIC: Record<string, (b: Buffer) => boolean> = {

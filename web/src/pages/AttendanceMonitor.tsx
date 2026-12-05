@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ClipboardList, Eye, Search } from 'lucide-react';
 import { api, qs } from '../api';
+import { LIMITS } from '../limits';
 import { Column, DataTable } from '../components/DataTable';
 import { PhotoCell } from '../components/PhotoCell';
 import { Alert, Avatar, Badge, EmptyState, Field, Input, PageHeader, Select } from '../components/ui';
@@ -49,7 +50,7 @@ export function AttendanceMonitor() {
     <>
       <PageHeader title="Attendance Monitoring" subtitle="Attendance submitted by employees." actions={<Badge tone="blue"><Eye size={13} /> View only</Badge>} />
       <div className="toolbar card">
-        <div className="search"><Search size={16} /><Input placeholder="Search employee name or ID" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search employees" /></div>
+        <div className="search"><Search size={16} /><Input placeholder="Search employee name or ID" value={search} onChange={(e) => setSearch(e.target.value)} maxLength={LIMITS.search.max} aria-label="Search employees" /></div>
         <Select value={departmentId} onChange={(e) => { setDepartmentId(e.target.value); setPage(1); }} aria-label="Organization">
           <option value="">All organizations</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </Select>

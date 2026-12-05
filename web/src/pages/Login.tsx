@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { Eye, EyeOff, Fingerprint } from 'lucide-react';
 import { useAuth } from '../auth';
 import { Alert, Button, Field, Input } from '../components/ui';
+import { LIMITS } from '../limits';
 
 export function Login() {
   const { user, login } = useAuth();
@@ -37,10 +38,10 @@ export function Login() {
           <h2>Sign in</h2>
           <p className="muted">Use your company email.</p>
           {error && <Alert>{error}</Alert>}
-          <Field label="Email">{(id) => <Input id={id} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@dexa.test" required autoFocus />}</Field>
+          <Field label="Email">{(id) => <Input id={id} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={LIMITS.email.max} placeholder="name@dexa.test" required autoFocus />}</Field>
           <Field label="Password">{(id) => (
             <div className="input-wrap">
-              <Input id={id} type={show ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <Input id={id} type={show ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} maxLength={LIMITS.password.max} required />
               <button type="button" className="input-addon" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}>{show ? <EyeOff size={16} /> : <Eye size={16} />}</button>
             </div>
           )}</Field>

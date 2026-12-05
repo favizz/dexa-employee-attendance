@@ -23,6 +23,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: backend/package-lock.json
+      - name: Input limits are identical in the API and the web app
+        run: diff libs/common/src/limits.ts ../web/src/limits.ts
       - run: npm ci
       - run: npm run build
       - run: npm test -- --ci
@@ -42,6 +44,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run build
+      - run: npm test
 
   e2e:
     name: E2E on ${{ matrix.db }}

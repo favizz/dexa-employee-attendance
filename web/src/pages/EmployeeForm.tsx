@@ -2,12 +2,12 @@ import { FormEvent, useState } from 'react';
 import { api } from '../api';
 import { Alert, Button, Field, Input, Modal, Select } from '../components/ui';
 import { EMPLOYMENT_LABEL, todayYmd } from '../format';
+import { LIMITS, maxJoinDate } from '../limits';
+import { FormErrors, validateEmployee } from '../validation';
 import type { Department, Employee, Role } from '../types';
 
 interface Props { employee: Employee | null; departments: Department[]; selfId: number; onClose: () => void; onSaved: (e: Employee, created: boolean) => void }
 
-type Errors = Partial<Record<string, string>>;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // One form for "Add employee" and "Edit employee". Creating also makes the person's login.
 export function EmployeeForm({ employee, departments, selfId, onClose, onSaved }: Props) {
@@ -19,22 +19,19 @@ export function EmployeeForm({ employee, departments, selfId, onClose, onSaved }
     employmentStatus: employee?.employmentStatus ?? 'PERMANENT', joinDate: employee?.joinDate ?? todayYmd(),
     role: (employee?.account?.role ?? 'EMPLOYEE') as Role, isActive: employee?.isActive ?? true, password: '',
   });
-  const [errors, setErrors] = useState<Errors>({});
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [tried, setTried] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => {
+    const next = { ...f, [k]: e.target.value };
+    setF(next);
+    if (tried) setErrors(validateEmployee(next, { editing })); // after the first submit, errors update as you type
+  };
 
   const validate = () => {
-    const e: Errors = {};
-    if (f.fullName.trim().length < 2) e.fullName = 'Enter the full name';
-    if (!EMAIL_RE.test(f.email.trim())) e.email = 'Enter a valid email';
-    if (f.phone && !/^\+?[0-9 -]{6,20}$/.test(f.phone.trim())) e.phone = 'Digits, spaces and dashes only';
-    if (!f.departmentId) e.departmentId = 'Choose a department';
-    if (f.jobPosition.trim().length < 2) e.jobPosition = 'Enter the job position';
-    if (!f.joinDate) e.joinDate = 'Choose the join date';
-    if (!editing && f.password.length < 8) e.password = 'At least 8 characters';
-    if (editing && f.password && f.password.length < 8) e.password = 'At least 8 characters';
-    setErrors(e);
+    const e = validateEmployee(f, { editing });
+    setErrors(e); setTried(true);
     return !Object.keys(e).length;
   };
 
@@ -60,9 +57,9 @@ export function EmployeeForm({ employee, departments, selfId, onClose, onSaved }
         {serverError && <Alert>{serverError}</Alert>}
         <h4 className="form-section">Personal data</h4>
         <div className="form-grid">
-          <Field label="Full name" error={errors.fullName}>{(id) => <Input id={id} value={f.fullName} onChange={set('fullName')} />}</Field>
-          <Field label="Email (used to sign in)" error={errors.email}>{(id) => <Input id={id} type="email" value={f.email} onChange={set('email')} />}</Field>
-          <Field label="Phone" error={errors.phone}>{(id) => <Input id={id} value={f.phone} onChange={set('phone')} placeholder="0812..." />}</Field>
+          <Field label="Full name" error={errors.fullName}>{(id) => <Input id={id} value={f.fullName} onChange={set('fullName')} maxLength={LIMITS.fullName.max} autoComplete="name" />}</Field>
+          <Field label="Email (used to sign in)" error={errors.email}>{(id) => <Input id={id} type="email" value={f.email} onChange={set('email')} maxLength={LIMITS.email.max} autoComplete="email" />}</Field>
+          <Field label="Phone (optional)" error={errors.phone}>{(id) => <Input id={id} type="tel" inputMode="tel" value={f.phone} onChange={set('phone')} maxLength={LIMITS.phone.max} placeholder="0812-3456-7890" />}</Field>
         </div>
         <h4 className="form-section">Employment data</h4>
         <div className="form-grid">
@@ -70,19 +67,19 @@ export function EmployeeForm({ employee, departments, selfId, onClose, onSaved }
           <Field label="Department" error={errors.departmentId}>{(id) => (
             <Select id={id} value={f.departmentId} onChange={set('departmentId')}>{departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select>
           )}</Field>
-          <Field label="Job position" error={errors.jobPosition}>{(id) => <Input id={id} value={f.jobPosition} onChange={set('jobPosition')} />}</Field>
+          <Field label="Job position" error={errors.jobPosition}>{(id) => <Input id={id} value={f.jobPosition} onChange={set('jobPosition')} maxLength={LIMITS.jobPosition.max} />}</Field>
           <Field label="Employment status">{(id) => (
             <Select id={id} value={f.employmentStatus} onChange={set('employmentStatus')}>{Object.entries(EMPLOYMENT_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
           )}</Field>
-          <Field label="Join date" error={errors.joinDate}>{(id) => <Input id={id} type="date" value={f.joinDate} onChange={set('joinDate')} />}</Field>
+          <Field label="Join date" error={errors.joinDate}>{(id) => <Input id={id} type="date" value={f.joinDate} onChange={set('joinDate')} min={LIMITS.joinDate.min} max={maxJoinDate()} />}</Field>
         </div>
         <h4 className="form-section">Account</h4>
         <div className="form-grid">
           <Field label="Access" hint={isSelf ? 'You cannot remove your own HR access' : undefined}>{(id) => (
             <Select id={id} value={f.role} onChange={set('role')} disabled={isSelf}><option value="EMPLOYEE">Employee</option><option value="HR_ADMIN">HR admin</option></Select>
           )}</Field>
-          <Field label={editing ? 'Reset password (optional)' : 'Initial password'} error={errors.password} hint={editing ? 'Leave empty to keep the current password' : 'Share it with the employee; at least 8 characters'}>
-            {(id) => <Input id={id} type="password" autoComplete="new-password" value={f.password} onChange={set('password')} />}
+          <Field label={editing ? 'Reset password (optional)' : 'Initial password'} error={errors.password} hint={editing ? 'Leave empty to keep the current password' : `Share it with the employee; ${LIMITS.password.min}-${LIMITS.password.max} characters`}>
+            {(id) => <Input id={id} type="password" autoComplete="new-password" value={f.password} onChange={set('password')} maxLength={LIMITS.password.max} />}
           </Field>
           {editing && (
             <Field label="Status" hint={isSelf ? 'You cannot deactivate yourself' : 'Inactive employees cannot sign in'}>{(id) => (
