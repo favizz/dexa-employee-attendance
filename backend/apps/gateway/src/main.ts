@@ -10,6 +10,18 @@ import { originMatcher } from './cors';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // Say nothing about the stack (no "X-Powered-By: Express"), and keep personal data out of shared caches.
+  app.disable('x-powered-by');
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    res.set({
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+      'X-Frame-Options': 'DENY',
+      'Permissions-Policy': 'camera=(self), geolocation=(self), microphone=()',
+    });
+    if (req.path.startsWith('/api')) res.set('Cache-Control', 'no-store'); // photo responses set their own private cache
+    next();
+  });
   app.setGlobalPrefix('api');
   const allowOrigin = originMatcher(process.env.CORS_ORIGIN ?? 'http://localhost:5173');
   app.enableCors({ origin: (origin, cb) => cb(null, allowOrigin(origin)), maxAge: 600 });
