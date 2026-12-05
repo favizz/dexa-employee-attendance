@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { SERVICES } from '@app/common';
+import { AttendanceController } from './attendance.controller';
 import { AuthController } from './auth.controller';
 import { Services } from './clients';
 import { EmployeesController } from './employees.controller';
@@ -29,7 +30,7 @@ const tcpClient = (name: string, hostKey: string, portKey: string, defaultPort: 
     // The gateway only verifies tokens; the auth service signs them with the same secret.
     JwtModule.registerAsync({ inject: [ConfigService], useFactory: (c: ConfigService) => ({ secret: c.getOrThrow<string>('JWT_SECRET') }) }),
   ],
-  controllers: [AuthController, EmployeesController],
+  controllers: [AuthController, EmployeesController, AttendanceController],
   providers: [Services, { provide: APP_GUARD, useClass: JwtAuthGuard }, { provide: APP_GUARD, useClass: RolesGuard }],
 })
 export class AppModule {}
