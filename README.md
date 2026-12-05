@@ -7,7 +7,7 @@ My submission for the Dexa Group fullstack developer skill test. It is a WFH att
 
 **Stack:** NestJS 11 (TypeScript) microservices over TCP, MySQL 8.4 (PostgreSQL also supported), React 18 + Vite. Everything runs with Docker Compose.
 
-**Live demo:** LIVE_URL (free hosting: the first visit after a quiet spell takes about a minute while the server wakes up). Demo accounts are below.
+**Live demo:** https://dexa-employee-attendance.onrender.com (free hosting: the first visit after a quiet spell takes about a minute while the server wakes up). Demo accounts are below.
 
 [![CI](https://github.com/favizz/dexa-employee-attendance/actions/workflows/ci.yml/badge.svg)](https://github.com/favizz/dexa-employee-attendance/actions/workflows/ci.yml)
 [![Deploy](https://github.com/favizz/dexa-employee-attendance/actions/workflows/deploy.yml/badge.svg)](https://github.com/favizz/dexa-employee-attendance/actions/workflows/deploy.yml)
@@ -65,7 +65,7 @@ cd backend
 npm test                                      # unit tests: work-day time zone, late rule, clock-in and photo rules
 bash scripts/smoke-test.sh                    # 29 end-to-end API checks against a running stack
 bash scripts/smoke-test.sh http://localhost:8080/api   # same, through the Docker web container
-bash scripts/prod-check.sh LIVE_URL/api       # read-only check of a deployed instance
+bash scripts/prod-check.sh https://dexa-employee-attendance.onrender.com/api# read-only check of a deployed instance
 ```
 
 CI runs all of this on every pull request, on both MySQL and PostgreSQL (see [CONTRIBUTING.md](CONTRIBUTING.md)).
@@ -139,13 +139,13 @@ All routes are under `/api` and need `Authorization: Bearer <token>`, except log
 ```
  PR ──▶ CI (build, unit, E2E on MySQL + PostgreSQL, release image) ──▶ merge to main
                                                                           │
- main ──▶ CI again ──▶ Deploy workflow ──▶ Render deploy hook (exact commit)
+ main ──▶ CI again ──▶ Deploy workflow ──▶ Render API: deploy this exact commit
                                      └──▶ wait for /api/health to report that commit ──▶ read-only production check
 ```
 
 - **Hosting:** one Render web service (free tier, Singapore) built from `deploy/Dockerfile` and described in `render.yaml`. Free instances have no private network, so the four services run as separate processes in one container (`deploy/run-all.mjs`), still talking over TCP. The gateway also serves the built React app. With Docker Compose, or on a paid plan, each service runs in its own container.
 - **Database:** Neon PostgreSQL in Singapore, one database per service (`dexa_auth`, `dexa_employee`, `dexa_attendance`). Migrations run on deploy.
-- **Secrets:** the database password and JWT secret live in Render's environment settings; the deploy hook URL is a GitHub Actions secret. Nothing secret is in the repository.
+- **Secrets:** the database password and JWT secret live in Render's environment settings; the Render API key is a GitHub Actions secret. Nothing secret is in the repository.
 
 ## Project layout
 

@@ -10,7 +10,7 @@
    - end-to-end smoke test against the full Docker Compose stack, on MySQL and on PostgreSQL,
    - the release image (the one production runs) started on PostgreSQL and smoke-tested.
 6. **Merge.** Merge commits keep each PR's commits visible in the history.
-7. **Deploy** (`.github/workflows/deploy.yml`). When CI passes on `main`, the Deploy workflow triggers Render, waits until `/api/health` reports the new commit, then runs a read-only production check (`backend/scripts/prod-check.sh`).
+7. **Deploy** (`.github/workflows/deploy.yml`). When CI passes on `main`, the Deploy workflow asks the Render API to deploy that exact commit, waits until the deploy is live and `/api/health` reports the new commit, then runs a read-only production check (`backend/scripts/prod-check.sh`).
 8. **Release.** Versions are tagged (`v1.0.0`) with notes in `CHANGELOG.md`.
 
 ## Run the checks locally
