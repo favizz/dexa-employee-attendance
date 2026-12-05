@@ -22,7 +22,7 @@ test('employee clocks in and out with a selfie, then sees it in the log', async 
   await expect(dialog.getByText('255/255')).toBeVisible();
   await note.fill('Working from home, Bogor');
   await dialog.getByRole('button', { name: 'Clock In' }).click();
-  await expect(page.getByText(/^Clocked in at \d\d:\d\d$/)).toBeVisible();
+  await expect(page.getByText(/^Clocked in at \d\d:\d\d WIB · WFH$/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Clock In' })).toBeDisabled();
   await expect(page.locator('.log li')).toHaveCount(1);
   await expect(page.locator('.log img.log-photo')).toHaveCount(1); // the photo loads back from the server
@@ -32,7 +32,10 @@ test('employee clocks in and out with a selfie, then sees it in the log', async 
   await page.getByRole('button', { name: 'Clock Out' }).click();
   const out = page.getByRole('dialog', { name: 'Clock Out' });
   await takeSelfie(page);
-  await out.getByRole('button', { name: 'Clock Out' }).click();
+  // Before 18:00 WIB the button warns that this is an early clock-out (Nielsen #5).
+  const early = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: 'numeric', hourCycle: 'h23' }).format(new Date())) < 18;
+  if (early) await expect(out.getByText(/Your shift ends at 18:00/)).toBeVisible();
+  await out.getByRole('button', { name: early ? 'Clock out early' : 'Clock Out', exact: true }).click();
   await expect(page.getByText("You're done for today. Thanks!")).toBeVisible();
   await expect(page.locator('.log img.log-photo')).toHaveCount(2);
 
