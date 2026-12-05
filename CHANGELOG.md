@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.2.0
+
+- **WFH or WFO from the location:** every clock-in and clock-out is checked against the employee's home (dummy demo areas) and the offices: WFH, WFO, Outside or Unverified. Coordinates are stored rounded and never returned by the API.
+- **Input limits from standards:** name 60 (Permendagri 73/2022), email 254 (RFC 5321), phone 9-15 digits (E.164), password 8-64 characters and 72 bytes (NIST, bcrypt), join date 1969 to +90 days.
+- **Phone camera:** full-screen 3:4 portrait camera, shutter in the thumb zone, Retake / Use photo in the same place.
+- **Redesign:** calm HRIS style instead of template styling; each OS's own font; profile menu; dashboard numbers link to filtered lists.
+- **Usability:** reviewed against Nielsen's 10 heuristics: confirms for deactivation, unsaved changes and early clock-out; date presets; remembered filters; `/` to search; offline notice; help page.
+- **macOS, Windows, Linux:** Node scripts instead of Bash, LF line endings pinned, CI on macOS and Windows, OS-specific camera and location help.
+- **Public vs private:** data classification, no stack details in headers, no caching of personal data, HR app kept out of search engines.
+- **Fix:** location was blocked on the Vercel deploy by a Permissions-Policy header.
+
 ## v1.1.0
 
 - **Talenta-style mobile app:** bottom tab bar with Live Attendance in the middle, sheet dialogs, cards instead of tables; installable to the home screen (PWA).

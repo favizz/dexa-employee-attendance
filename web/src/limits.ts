@@ -8,8 +8,8 @@ export const LIMITS = {
   // RFC 5321 4.5.3.1: a forward path is at most 256 octets including the angle brackets, so 254 for the address;
   // the local part (before @) is at most 64 octets.
   email: { max: 254, localMax: 64 },
-  // ITU-T E.164: at most 15 digits including the country code. Indonesian numbers are at least 9 digits
-  // (area code + 7-digit landline, e.g. 021 1234567 without the leading 0 counts 9); mobiles are 10-13 with the 0.
+  // ITU-T E.164: at most 15 digits including the country code. The shortest Indonesian numbers have 9 digits
+  // (a 4-digit area code like 0xxx plus a 5-digit subscriber number); Jakarta landlines have 10, mobiles 10-13.
   // Spaces and dashes are allowed for readability, so the text may be up to 20 characters.
   phone: { minDigits: 9, maxDigits: 15, maxLength: 20 },
   jobPosition: { min: 2, max: 100 },
