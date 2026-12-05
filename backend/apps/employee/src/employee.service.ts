@@ -2,19 +2,23 @@ import { randomBytes } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, DataSource, In, Repository } from 'typeorm';
-import { EmploymentStatus, isUniqueViolation, rpcError } from '@app/common';
-import { Department, Employee } from './entities';
+import { EmploymentStatus, isUniqueViolation, Place, rpcError } from '@app/common';
+import { Department, Employee, Office } from './entities';
 
 export interface ListQuery { search?: string; departmentId?: number; status?: 'active' | 'inactive'; page?: number; limit?: number }
 export interface EmployeeInput {
   fullName: string; email: string; phone?: string | null; departmentId: number; jobPosition: string;
   employmentStatus: EmploymentStatus; joinDate: string; isActive?: boolean;
+  homeLabel?: string | null; homeLatitude?: number | null; homeLongitude?: number | null; homeRadiusM?: number;
 }
 
-const view = (e: Employee) => ({
+// Home coordinates are personal data: they leave this service only for HR's edit form (withHome).
+const view = (e: Employee, withHome = false) => ({
   id: e.id, employeeCode: e.employeeCode, fullName: e.fullName, email: e.email, phone: e.phone,
   departmentId: e.departmentId, departmentName: e.department?.name ?? null, jobPosition: e.jobPosition,
   employmentStatus: e.employmentStatus, joinDate: e.joinDate, isActive: e.isActive, createdAt: e.createdAt, updatedAt: e.updatedAt,
+  homeLabel: e.homeLabel, homeRadiusM: e.homeRadiusM, hasHomeLocation: e.homeLatitude !== null && e.homeLongitude !== null,
+  ...(withHome ? { homeLatitude: e.homeLatitude, homeLongitude: e.homeLongitude } : {}),
 });
 
 @Injectable()
@@ -22,6 +26,7 @@ export class EmployeeService {
   constructor(
     @InjectRepository(Employee) private readonly employees: Repository<Employee>,
     @InjectRepository(Department) private readonly departments: Repository<Department>,
+    @InjectRepository(Office) private readonly offices: Repository<Office>,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -38,18 +43,28 @@ export class EmployeeService {
     if (q.departmentId) qb.andWhere('e.department_id = :dep', { dep: Number(q.departmentId) });
     if (q.status) qb.andWhere('e.is_active = :act', { act: q.status === 'active' });
     const [rows, total] = await qb.orderBy('e.fullName', 'ASC').skip((page - 1) * limit).take(limit).getManyAndCount();
-    return { data: rows.map(view), total, page, limit };
+    return { data: rows.map((e) => view(e)), total, page, limit };
   }
 
-  async get(id: number) {
+  async get(id: number, withHome = false) {
     const e = await this.employees.findOne({ where: { id } });
     if (!e) throw rpcError(HttpStatus.NOT_FOUND, 'Employee not found');
-    return view(e);
+    return view(e, withHome);
+  }
+
+  /** The places a clock-in is checked against: this employee's home (if set) and every office. */
+  async workPlaces(employeeId: number): Promise<Place[]> {
+    const [e, offices] = await Promise.all([this.employees.findOne({ where: { id: employeeId } }), this.offices.find({ order: { id: 'ASC' } })]);
+    const places: Place[] = offices.map((o) => ({ kind: 'OFFICE', name: o.name, latitude: o.latitude, longitude: o.longitude, radiusM: o.radiusM }));
+    if (e?.homeLatitude != null && e.homeLongitude != null) {
+      places.unshift({ kind: 'HOME', name: 'Home', latitude: e.homeLatitude, longitude: e.homeLongitude, radiusM: e.homeRadiusM });
+    }
+    return places;
   }
 
   async getMany(ids: number[]) {
     if (!ids?.length) return [];
-    return (await this.employees.find({ where: { id: In(ids) } })).map(view);
+    return (await this.employees.find({ where: { id: In(ids) } })).map((e) => view(e));
   }
 
   private async assertDepartment(id: number) {
@@ -70,7 +85,7 @@ export class EmployeeService {
         await m.update(Employee, tmp.id, { employeeCode: tmp.employeeCode });
         return tmp.id;
       });
-      return this.get(saved);
+      return this.get(saved, true);
     } catch (e) {
       if (isUniqueViolation(e)) throw rpcError(HttpStatus.CONFLICT, 'An employee with this email already exists');
       throw e;
@@ -82,7 +97,7 @@ export class EmployeeService {
     if (!e) throw rpcError(HttpStatus.NOT_FOUND, 'Employee not found');
     if (input.departmentId !== undefined) await this.assertDepartment(input.departmentId);
     const patch: Partial<Employee> = {};
-    for (const k of ['fullName', 'jobPosition', 'employmentStatus', 'joinDate', 'departmentId', 'isActive'] as const) {
+    for (const k of ['fullName', 'jobPosition', 'employmentStatus', 'joinDate', 'departmentId', 'isActive', 'homeLabel', 'homeLatitude', 'homeLongitude', 'homeRadiusM'] as const) {
       if (input[k] !== undefined) (patch as any)[k] = input[k];
     }
     if (input.phone !== undefined) patch.phone = input.phone || null;
@@ -93,7 +108,7 @@ export class EmployeeService {
     }
     try { await this.employees.update(id, patch); }
     catch (err) { if (isUniqueViolation(err)) throw rpcError(HttpStatus.CONFLICT, 'An employee with this email already exists'); throw err; }
-    return this.get(id);
+    return this.get(id, true);
   }
 
   // Hard delete is only used to undo a failed create. HR deactivates employees instead, which keeps attendance history meaningful.
