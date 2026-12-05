@@ -404,3 +404,12 @@ select.input { padding-right: 28px; }
 .camera-full-error { position: absolute; left: 16px; right: 16px; bottom: calc(120px + env(safe-area-inset-bottom)); background: rgba(198, 40, 40, 0.9); padding: 8px 12px; border-radius: 6px; font-size: 13px; }
 /* In the clock-in sheet the preview is a confirmation, not the main event: keep the note and Submit in view. */
 .modal .camera-frame { max-height: 40vh; max-width: min(360px, calc(40vh * 0.75)); }
+.alert-amber { background: var(--amber-soft); border-color: #f2d7a6; color: #6b4000; }
+.modal .loc { margin-bottom: 12px; }
+.confirm-body { color: var(--text-2); }
+.help ol, .help ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.help .answer details summary { padding: 6px 0; font-weight: 500; font-size: 13px; }
+.loc a { color: inherit; text-decoration: underline; margin-top: 2px; }
+@media (max-width: 860px) {
+  .sr-only-phone { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}

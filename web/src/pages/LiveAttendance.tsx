@@ -8,7 +8,7 @@ import { useToast } from '../components/Toast';
 import { useWorkLocation, WorkLocationPanel } from '../components/WorkLocation';
 import { WorkModeBadge } from '../components/WorkModeBadge';
 import { Alert, Badge, Button, Field, Input, Modal, PageHeader } from '../components/ui';
-import { fmtDate, fmtDuration, fmtTime } from '../format';
+import { fmtDate, fmtDuration, fmtTime, TZ, WORK_MODE_LABEL } from '../format';
 import { LIMITS } from '../limits';
 import { appendFix } from '../location';
 import type { Attendance, Schedule } from '../types';
@@ -51,10 +51,16 @@ export function LiveAttendance() {
     try {
       const r = await api<Attendance>(`/attendance/clock-${kind}`, { method: 'POST', body: form });
       setRecord(r); setKind(null);
-      toast('success', kind === 'in' ? `Clocked in at ${fmtTime(r.clockInAt)}` : `Clocked out at ${fmtTime(r.clockOutAt)}`);
+      const mode = kind === 'in' ? r.clockInLocation?.mode : r.clockOutLocation?.mode;
+      const where = mode ? ` · ${WORK_MODE_LABEL[mode]}` : '';
+      toast('success', kind === 'in' ? `Clocked in at ${fmtTime(r.clockInAt)} WIB${where}` : `Clocked out at ${fmtTime(r.clockOutAt)} WIB${where}`);
     } catch (e) { setSubmitError((e as Error).message); load(); } finally { setBusy(false); }
   };
 
+  // Clocking out before the shift ends is allowed but called out (Nielsen #5 error prevention).
+  const nowMinutes = () => { const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':').map(Number); return h * 60 + m; };
+  const shiftEndMinutes = schedule ? Number(schedule.shiftEnd.slice(0, 2)) * 60 + Number(schedule.shiftEnd.slice(3, 5)) : 0;
+  const early = kind === 'out' && !!schedule && nowMinutes() < shiftEndMinutes;
   const clockedIn = !!record;
   const clockedOut = !!record?.clockOutAt;
 
@@ -120,8 +126,13 @@ export function LiveAttendance() {
 
       {kind && (
         <Modal title={kind === 'in' ? 'Clock In' : 'Clock Out'} onClose={close}
-          footer={<><Button variant="ghost" onClick={close} disabled={busy}>Cancel</Button><Button onClick={submit} loading={busy} disabled={!photo}>{kind === 'in' ? 'Clock In' : 'Clock Out'}</Button></>}>
-          <p className="muted modal-lead">Take a selfie as proof that you are working from home. The time is recorded by the server when you submit.</p>
+          footer={<><Button variant="ghost" onClick={close} disabled={busy}>Cancel</Button><Button onClick={submit} loading={busy} disabled={!photo}>{kind === 'in' ? 'Clock In' : early ? 'Clock out early' : 'Clock Out'}</Button></>}>
+          <p className="muted modal-lead">
+            {kind === 'in' ? 'Take a selfie as proof that you are at work. ' : 'Take a selfie to finish your day. Clocking out ends your attendance for today. '}
+            The server records the time when you submit.
+          </p>
+          {early && <Alert tone="amber">Your shift ends at {schedule!.shiftEnd}. If you clock out now, HR will see a shorter work day.</Alert>}
+          <WorkLocationPanel state={location.state} onRetry={location.check} />
           {submitError && <Alert>{submitError}</Alert>}
           <CameraCapture onChange={setPhoto} />
           <Field label="Note (optional)" hint={`${note.length}/${LIMITS.note.max}`}>{(id) => <Input id={id} maxLength={LIMITS.note.max} value={note} onChange={(e) => setNote(e.target.value)} placeholder={kind === 'in' ? 'e.g. Working from home, Bogor' : 'e.g. Finished sprint tasks'} />}</Field>
