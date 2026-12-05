@@ -26,3 +26,19 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test -- --ci
+
+  e2e:
+    name: E2E on mysql
+    needs: [backend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the stack (Docker Compose)
+        run: docker compose -p dexa up --build -d
+      - name: Wait until sign-in works
+        run: bash backend/scripts/wait-for-api.sh http://localhost:3000/api
+      - name: Smoke test
+        run: bash backend/scripts/smoke-test.sh http://localhost:3000/api
+      - name: Service logs
+        if: failure()
+        run: docker compose -p dexa logs --no-color --tail 200
