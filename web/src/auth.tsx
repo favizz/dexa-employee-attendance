@@ -29,7 +29,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [logout]);
 
   const login = useCallback(async (email: string, password: string) => {
-    const r = await api<{ accessToken: string; user: SessionUser; employee: Employee }>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+    // Signing in is safe to repeat, so it may wait for a sleeping server like a GET does.
+    const r = await api<{ accessToken: string; user: SessionUser; employee: Employee }>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }), retry: true });
     tokenStore.set(r.accessToken);
     setUser(r.user); setEmployee(r.employee);
   }, []);

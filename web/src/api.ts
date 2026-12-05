@@ -1,5 +1,9 @@
-// Small fetch wrapper: adds the token, parses JSON, and turns API errors into readable messages.
+// Small fetch wrapper: adds the token, parses JSON, turns API errors into readable messages,
+// and rides out a cold start of the free API server (Render sleeps when idle).
 const TOKEN_KEY = 'dexa.token';
+
+/** API origin. Empty or unset means same origin (/api), as with Docker Compose and the single-container build. */
+export const API_BASE = `${(import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')}/api`;
 
 export const tokenStore = {
   get: () => { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } },
@@ -14,14 +18,53 @@ export class ApiError extends Error {
 let onUnauthorized: () => void = () => {};
 export const setUnauthorizedHandler = (fn: () => void) => { onUnauthorized = fn; };
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers);
+// "Server is waking up" state, shown by <ServerStatus />.
+type WakeListener = (waking: boolean) => void;
+const wakeListeners = new Set<WakeListener>();
+let wakingRequests = 0;
+const setWaking = (delta: number) => {
+  wakingRequests = Math.max(0, wakingRequests + delta);
+  wakeListeners.forEach((l) => l(wakingRequests > 0));
+};
+export const onServerWaking = (l: WakeListener) => { wakeListeners.add(l); return () => { wakeListeners.delete(l); }; };
+
+const COLD_STATUS = [502, 503, 504];
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Fetch that retries while the server is starting: network errors and 502/503/504, for up to ~90 s. */
+async function fetchWaking(url: string, init: RequestInit, retry: boolean): Promise<Response> {
+  const started = Date.now();
+  let waking = false;
+  try {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const res = await fetch(url, init);
+        if (!retry || !COLD_STATUS.includes(res.status) || Date.now() - started > 90_000) return res;
+      } catch (e) {
+        if (!retry || Date.now() - started > 90_000) throw e;
+      }
+      if (!waking) { waking = true; setWaking(1); }
+      await sleep(Math.min(1000 * 2 ** attempt, 8000));
+    }
+  } finally {
+    if (waking) setWaking(-1);
+  }
+}
+
+/**
+ * Calls the API. GET requests (and calls marked `retry`) wait out a cold start; other writes do not retry,
+ * so a clock-in is never sent twice.
+ */
+export async function api<T>(path: string, init: RequestInit & { retry?: boolean } = {}): Promise<T> {
+  const { retry, ...req } = init;
+  const headers = new Headers(req.headers);
   const token = tokenStore.get();
   if (token) headers.set('Authorization', `Bearer ${token}`);
-  if (init.body && !(init.body instanceof FormData)) headers.set('Content-Type', 'application/json');
+  if (req.body && !(req.body instanceof FormData)) headers.set('Content-Type', 'application/json');
+  const method = (req.method ?? 'GET').toUpperCase();
   let res: Response;
-  try { res = await fetch(`/api${path}`, { ...init, headers }); }
-  catch { throw new ApiError(0, 'Cannot reach the server. Check your connection.'); }
+  try { res = await fetchWaking(`${API_BASE}${path}`, { ...req, headers }, retry ?? method === 'GET'); }
+  catch { throw new ApiError(0, 'Cannot reach the server. Check your connection and try again.'); }
   const body = res.headers.get('content-type')?.includes('application/json') ? await res.json() : null;
   if (!res.ok) {
     if (res.status === 401 && token) onUnauthorized();
@@ -30,6 +73,9 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   return body as T;
 }
+
+/** Wakes the API in the background (sign-in page), so the first real request is fast. */
+export const warmUp = () => api('/health').catch(() => undefined);
 
 export const qs = (params: Record<string, unknown>) => {
   const p = new URLSearchParams();

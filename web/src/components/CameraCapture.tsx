@@ -2,9 +2,10 @@ import { ChangeEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, RefreshCw, Upload } from 'lucide-react';
 import { Button } from './ui';
 
+import { shrinkImage } from '../image';
 import { LIMITS } from '../limits';
 
-const MAX_BYTES = LIMITS.photoBytes;
+const MAX_PICK_BYTES = 25 * 1024 * 1024; // a raw phone photo; it is resized below LIMITS.photoBytes before upload
 
 // Takes a selfie with the webcam (like Talenta's live attendance). If the camera is blocked or missing,
 // the employee can upload a photo instead. Returns a JPEG/PNG/WebP file through onChange.
@@ -42,20 +43,24 @@ export function CameraCapture({ onChange }: { onChange: (file: File | null) => v
     const ctx = canvas.getContext('2d')!;
     ctx.translate(canvas.width, 0); ctx.scale(-1, 1); // save the mirrored view the employee saw
     ctx.drawImage(v, 0, 0);
-    canvas.toBlob((b) => {
+    canvas.toBlob(async (b) => {
       if (!b) return;
-      const file = new File([b], `selfie-${Date.now()}.jpg`, { type: 'image/jpeg' });
+      const file = await shrinkImage(b);
       setPreview(URL.createObjectURL(file)); onChange(file); stop();
-    }, 'image/jpeg', 0.85);
+    }, 'image/jpeg', 0.9);
   };
 
-  const pick = (e: ChangeEvent<HTMLInputElement>) => {
+  const pick = async (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     e.target.value = '';
     if (!f) return;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) { setFileError('Choose a JPEG, PNG or WebP image.'); return; }
-    if (f.size > MAX_BYTES) { setFileError('The photo must be 5 MB or smaller.'); return; }
-    setFileError(null); stop(); setPreview(URL.createObjectURL(f)); onChange(f);
+    if (f.size > MAX_PICK_BYTES) { setFileError('That file is too large. Choose a photo under 25 MB.'); return; }
+    try {
+      const small = await shrinkImage(f);
+      if (small.size > LIMITS.photoBytes) { setFileError('The photo must be 5 MB or smaller.'); return; }
+      setFileError(null); stop(); setPreview(URL.createObjectURL(small)); onChange(small);
+    } catch { setFileError('This image could not be read. Try another photo.'); }
   };
 
   const retake = () => { setPreview(null); onChange(null); start(); };
