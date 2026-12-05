@@ -1,10 +1,12 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Eye, EyeOff, Fingerprint } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { warmUp } from '../api';
 import { useAuth } from '../auth';
 import { Alert, Button, Field, Input } from '../components/ui';
 import { LIMITS } from '../limits';
+
+const DEMO = [{ label: 'HR admin', email: 'hr@dexa.test' }, { label: 'Employee', email: 'budi@dexa.test' }];
 
 export function Login() {
   const { user, login } = useAuth();
@@ -24,21 +26,11 @@ export function Login() {
 
   return (
     <div className="login">
-      <section className="login-hero">
-        <div className="brand brand-light"><span className="brand-mark">D</span><span>Dexa <b>HR</b></span></div>
-        <div>
-          <h1>Work from anywhere,<br />clock in from here.</h1>
-          <p>Record your WFH attendance with a selfie in seconds. HR sees it the moment you clock in.</p>
-        </div>
-        <div className="hero-card">
-          <Fingerprint size={22} />
-          <div><b>Live Attendance</b><span>Clock in · 08:57 · On time</span></div>
-        </div>
-      </section>
-      <section className="login-panel">
-        <form className="login-form" onSubmit={submit} noValidate>
-          <h2>Sign in</h2>
-          <p className="muted">Use your company email.</p>
+      <div className="login-box">
+        <div className="brand"><span className="brand-mark">D</span>Dexa HR</div>
+        <form className="login-form card" onSubmit={submit} noValidate>
+          <h1>Sign in</h1>
+          <p className="muted">Use your Dexa Group work email.</p>
           {error && <Alert>{error}</Alert>}
           <Field label="Email">{(id) => <Input id={id} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={LIMITS.email.max} placeholder="name@dexa.test" required autoFocus />}</Field>
           <Field label="Password">{(id) => (
@@ -47,14 +39,16 @@ export function Login() {
               <button type="button" className="input-addon" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}>{show ? <EyeOff size={16} /> : <Eye size={16} />}</button>
             </div>
           )}</Field>
-          <Button type="submit" loading={busy} className="btn-block" disabled={!email || !password}>Sign in</Button>
-          <div className="demo-accounts">
-            <p>Demo accounts (password <code>Password123!</code>)</p>
-            <button type="button" onClick={() => { setEmail('hr@dexa.test'); setPassword('Password123!'); }}>HR admin · hr@dexa.test</button>
-            <button type="button" onClick={() => { setEmail('budi@dexa.test'); setPassword('Password123!'); }}>Employee · budi@dexa.test</button>
-          </div>
+          <Button type="submit" loading={busy} className="btn-block btn-lg" disabled={!email || !password}>Sign in</Button>
         </form>
-      </section>
+        <div className="demo-accounts card">
+          <p>Demo accounts, password <code>Password123!</code></p>
+          <div>{DEMO.map((d) => (
+            <Button key={d.email} type="button" variant="secondary" className="btn-sm" onClick={() => { setEmail(d.email); setPassword('Password123!'); }}>{d.label}: {d.email}</Button>
+          ))}</div>
+        </div>
+        <p className="login-foot">Dexa Group · Work from home attendance</p>
+      </div>
     </div>
   );
 }

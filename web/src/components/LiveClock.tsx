@@ -10,7 +10,7 @@ export function LiveClock({ serverTime }: { serverTime?: string }) {
   const at = new Date(now.getTime() + offset);
   return (
     <div className="live-clock">
-      <div className="live-time">{fmtTime(at.toISOString(), true)}</div>
+      <div className="live-time" aria-live="off">{fmtTime(at.toISOString(), true)}<small>WIB</small></div>
       <div className="live-date">{new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }).format(at)}</div>
     </div>
   );

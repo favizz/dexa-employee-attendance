@@ -1,64 +1,87 @@
-import { NavLink, Outlet } from 'react-router-dom';
-import { CalendarCheck, ClipboardList, Fingerprint, Home, LayoutDashboard, LogOut, Users } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Building2, CalendarCheck, ChevronDown, ClipboardList, Fingerprint, Home, LayoutDashboard, LogOut, Users } from 'lucide-react';
 import { useAuth } from '../auth';
 import { Avatar } from './ui';
 
-// Talenta-like shell. Desktop: white sidebar with grouped menus and a top bar.
-// Phone: a blue top bar and a bottom tab bar with Live Attendance as the big middle button, like Talenta's mobile app.
-export function Layout() {
+const TITLES: Record<string, string> = {
+  '/dashboard': 'Home', '/live-attendance': 'Live Attendance', '/my-attendance': 'My Attendance Log',
+  '/employees': 'Employee Directory', '/attendance': 'Attendance Monitoring',
+};
+
+function ProfileMenu() {
   const { user, employee, logout } = useAuth();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', close); document.addEventListener('keydown', close);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', close); };
+  }, [open]);
+  const role = user?.role === 'HR_ADMIN' ? 'HR Admin' : 'Employee';
+  return (
+    <div className="profile" ref={ref}>
+      <button className="profile-btn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label="Account menu">
+        <Avatar name={employee?.fullName ?? '?'} size={30} />
+        <span className="profile-name"><b>{employee?.fullName}</b><span>{employee?.jobPosition}</span></span>
+        <ChevronDown size={16} className="muted" />
+      </button>
+      {open && (
+        <div className="menu" role="menu">
+          <div className="menu-head"><b>{employee?.fullName}</b><span>{employee?.email}</span><span>{employee?.employeeCode} · {role}</span></div>
+          <button className="menu-item" role="menuitem" onClick={logout}><LogOut size={16} /> Sign out</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Talenta-like shell. Desktop: sidebar with grouped menus and a top bar. Phone: page title on top, tabs at the bottom.
+export function Layout() {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
   const isHr = user?.role === 'HR_ADMIN';
   const item = (to: string, label: string, icon: JSX.Element) => (
-    <NavLink to={to} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-      {icon}<span>{label}</span>
-    </NavLink>
+    <NavLink to={to} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>{icon}<span>{label}</span></NavLink>
   );
   const tab = (to: string, label: string, icon: JSX.Element) => (
-    <NavLink to={to} className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>
-      {icon}<span>{label}</span>
-    </NavLink>
+    <NavLink to={to} className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>{icon}<span>{label}</span></NavLink>
   );
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="brand"><span className="brand-mark">D</span><span>Dexa <b>HR</b></span></div>
-        <nav>
-          {item('/dashboard', 'Dashboard', <LayoutDashboard size={18} />)}
-          <p className="nav-group">Time Management</p>
-          {item('/live-attendance', 'Live Attendance', <Fingerprint size={18} />)}
-          {item('/my-attendance', 'My Attendance Log', <CalendarCheck size={18} />)}
+        <NavLink to="/dashboard" className="brand"><span className="brand-mark">D</span>Dexa HR</NavLink>
+        <nav className="nav" aria-label="Sidebar">
+          {item('/dashboard', 'Dashboard', <LayoutDashboard size={16} />)}
+          <p className="nav-group">Time management</p>
+          {item('/live-attendance', 'Live Attendance', <Fingerprint size={16} />)}
+          {item('/my-attendance', 'My Attendance Log', <CalendarCheck size={16} />)}
           {isHr && (
             <>
-              <p className="nav-group">HR Admin</p>
-              {item('/employees', 'Employee Directory', <Users size={18} />)}
-              {item('/attendance', 'Attendance Monitoring', <ClipboardList size={18} />)}
+              <p className="nav-group">HR admin</p>
+              {item('/employees', 'Employee Directory', <Users size={16} />)}
+              {item('/attendance', 'Attendance Monitoring', <ClipboardList size={16} />)}
             </>
           )}
         </nav>
       </aside>
       <div className="main">
         <header className="topbar">
-          <span className="brand topbar-brand"><span className="brand-mark">D</span><span>Dexa <b>HR</b></span></span>
-          <span className="company">Dexa Group</span>
-          <div className="topbar-user">
-            <div className="who">
-              <span className="who-name">{employee?.fullName}</span>
-              <span className="who-role">{employee?.jobPosition}{isHr ? ' · HR Admin' : ''}</span>
-            </div>
-            <Avatar name={employee?.fullName ?? '?'} size={34} />
-            <button className="icon-btn" onClick={logout} aria-label="Sign out" title="Sign out"><LogOut size={18} /></button>
-          </div>
+          <span className="company"><Building2 size={16} /> Dexa Group</span>
+          <span className="topbar-title">{TITLES[pathname] ?? 'Dexa HR'}</span>
+          <div className="topbar-right"><ProfileMenu /></div>
         </header>
         <main className="content"><Outlet /></main>
       </div>
-      <nav className={`tabbar ${isHr ? 'tabbar-5' : ''}`} aria-label="Main">
+      <nav className="tabbar" aria-label="Main">
         {tab('/dashboard', 'Home', <Home size={20} />)}
-        {isHr && tab('/employees', 'Employees', <Users size={20} />)}
-        <NavLink to="/live-attendance" className={({ isActive }) => `tab tab-main ${isActive ? 'active' : ''}`}>
-          <span className="tab-fab"><Fingerprint size={24} /></span><span>Attendance</span>
-        </NavLink>
-        {isHr && tab('/attendance', 'Monitoring', <ClipboardList size={20} />)}
+        {tab('/live-attendance', 'Attendance', <Fingerprint size={20} />)}
         {tab('/my-attendance', 'My Log', <CalendarCheck size={20} />)}
+        {isHr && tab('/employees', 'Employees', <Users size={20} />)}
+        {isHr && tab('/attendance', 'Monitoring', <ClipboardList size={20} />)}
       </nav>
     </div>
   );
