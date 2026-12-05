@@ -57,7 +57,7 @@ export function AttendanceMonitor() {
     { key: 'dur', header: 'Work hours', phone: 'hide', render: (a) => fmtDuration(a.workMinutes) },
     { key: 'st', header: 'Status', phone: 'badge', render: (a) => <Badge tone={a.status === 'LATE' ? 'red' : 'green'}>{a.status === 'LATE' ? 'Late' : 'On time'}</Badge> },
     { key: 'loc', header: 'Location', render: (a) => <WorkModeBadge loc={a.clockInLocation} mode={a.workMode} /> },
-    { key: 'note', header: 'Note', phone: 'hide', render: (a) => <span className="muted clamp">{a.clockInNote || '-'}</span> },
+    { key: 'note', header: 'Note', phone: 'wide', render: (a) => <span className="muted clamp">{a.clockInNote || '-'}</span> },
     { key: 'photo', header: 'Photos', render: (a) => <PhotoCell a={a} /> },
   ];
 

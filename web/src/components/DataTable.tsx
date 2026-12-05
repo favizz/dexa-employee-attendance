@@ -2,8 +2,8 @@ import { ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 export interface Column<T> { key: string; header: string; render: (row: T) => ReactNode; width?: string; align?: 'left' | 'right' | 'center';
-  /** Phone layout: 'hide' drops the column, 'badge' pins it to the row's top-right corner. */
-  phone?: 'hide' | 'badge' }
+  /** Phone layout: 'hide' drops the column, 'badge' pins it to the row's top-right corner, 'wide' gives it a full line. */
+  phone?: 'hide' | 'badge' | 'wide' }
 
 interface Props<T> {
   columns: Column<T>[];
