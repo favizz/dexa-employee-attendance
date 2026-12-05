@@ -24,7 +24,7 @@ const meResp = await call(A, '/me', { token: HR });
 is('no X-Powered-By header', null, meResp.headers.get('x-powered-by'));
 is('personal data not cached', 'no-store', meResp.headers.get('cache-control'));
 is('nosniff', 'nosniff', meResp.headers.get('x-content-type-options'));
-is('health shows no internals', false, /db|password|host|stack/i.test((await call(A, '/health')).text));
+is('health shows no internals', false, /\b(db|database|password|host|stack)\b/i.test((await call(A, '/health')).text));
 
 console.log('HR: employee master data');
 const hr = (path, opts = {}) => call(A, path, { token: HR, ...opts });

@@ -10,6 +10,7 @@ export function Help() {
   return (
     <>
       <PageHeader title="Help" subtitle="Answers to common questions. Still stuck? Email HR at hr@dexa.test." />
+      <div className="help-layout">
       <div className="help">
         <details className="card" id="clock-in" open>
           <summary>How do I clock in and out?</summary>
@@ -108,6 +109,17 @@ export function Help() {
             </ul>
           </div>
         </details>
+      </div>
+      <aside className="help-aside card card-pad" aria-label="Attendance policy and contact">
+        <h2 className="card-title">Quick reference</h2>
+        <div className="today-rows">
+          <div className="today-row"><span>Working hours</span><b className="num">09:00 – 18:00 WIB</b></div>
+          <div className="today-row"><span>Office HQ</span><b>Bintaro (150 m)</b></div>
+          <div className="today-row"><span>Default home radius</span><b className="num">{LIMITS.homeRadiusM.default} m</b></div>
+          <div className="today-row"><span>HR support</span><a href="mailto:hr@dexa.test">hr@dexa.test</a></div>
+        </div>
+        <Link to="/live-attendance" className="btn btn-primary btn-block">Go to Live Attendance</Link>
+      </aside>
       </div>
     </>
   );

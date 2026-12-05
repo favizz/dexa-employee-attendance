@@ -14,16 +14,18 @@ const PRESETS: { label: string; range: () => [string, string] }[] = [
 /** Date range with one-tap presets (Nielsen #7 flexibility), and pickers that cannot cross each other (#5). */
 export function DateRange({ from, to, onChange }: { from: string; to: string; onChange: (from: string, to: string) => void }) {
   return (
-    <>
+    <div className="date-range">
       <div className="presets" role="group" aria-label="Date range">
         {PRESETS.map((p) => {
           const [f, t] = p.range();
           return <button key={p.label} type="button" className="chip" aria-pressed={f === from && t === to} onClick={() => onChange(f, t)}>{p.label}</button>;
         })}
       </div>
-      <Field label="From">{(id) => <Input id={id} type="date" value={from} max={to} onChange={(e) => e.target.value && onChange(e.target.value, to)} />}</Field>
-      <Field label="To">{(id) => <Input id={id} type="date" value={to} min={from} max={todayYmd()} onChange={(e) => e.target.value && onChange(from, e.target.value)} />}</Field>
-    </>
+      <div className="date-inputs">
+        <Field label="From">{(id) => <Input id={id} type="date" value={from} max={to} onChange={(e) => e.target.value && onChange(e.target.value, to)} />}</Field>
+        <Field label="To">{(id) => <Input id={id} type="date" value={to} min={from} max={todayYmd()} onChange={(e) => e.target.value && onChange(from, e.target.value)} />}</Field>
+      </div>
+    </div>
   );
 }
 

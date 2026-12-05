@@ -50,9 +50,9 @@ export function Employees() {
     { key: 'code', header: 'Employee ID', render: (e) => e.employeeCode },
     { key: 'dept', header: 'Organization', render: (e) => e.departmentName },
     { key: 'pos', header: 'Job position', render: (e) => e.jobPosition },
-    { key: 'type', header: 'Employment status', render: (e) => EMPLOYMENT_LABEL[e.employmentStatus] },
-    { key: 'join', header: 'Join date', render: (e) => fmtDate(e.joinDate, { day: '2-digit', month: 'short', year: 'numeric' }) },
-    { key: 'st', header: 'Status', render: (e) => <Badge tone={e.isActive ? 'green' : 'gray'}>{e.isActive ? 'Active' : 'Inactive'}</Badge> },
+    { key: 'type', header: 'Employment status', phone: 'hide', render: (e) => EMPLOYMENT_LABEL[e.employmentStatus] },
+    { key: 'join', header: 'Join date', phone: 'hide', render: (e) => fmtDate(e.joinDate, { day: '2-digit', month: 'short', year: 'numeric' }) },
+    { key: 'st', header: 'Status', phone: 'badge', render: (e) => <Badge tone={e.isActive ? 'green' : 'gray'}>{e.isActive ? 'Active' : 'Inactive'}</Badge> },
   ];
 
   return (
@@ -60,13 +60,15 @@ export function Employees() {
       <PageHeader title="Employee Directory" subtitle={data ? `${data.total} employees` : undefined}
         actions={<Button onClick={() => setEditing('new')} disabled={!departments.length}><Plus size={16} /> Add employee</Button>} />
       <div className="toolbar card">
-        <div className="search"><Search size={16} /><Input ref={searchRef} placeholder="Search name, ID, email or position (press /)" value={search} onChange={(e) => setSearch(e.target.value)} maxLength={LIMITS.search.max} aria-label="Search employees" /></div>
-        <Select value={departmentId} onChange={(e) => { setDepartmentId(e.target.value); setPage(1); }} aria-label="Organization">
-          <option value="">All organizations</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-        </Select>
-        <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} aria-label="Status">
-          <option value="active">Active</option><option value="inactive">Inactive</option><option value="">All status</option>
-        </Select>
+        <div className="toolbar-row">
+          <div className="search"><Search size={16} /><Input ref={searchRef} placeholder="Search name, ID, email or position (press /)" value={search} onChange={(e) => setSearch(e.target.value)} maxLength={LIMITS.search.max} aria-label="Search employees" /></div>
+          <Select value={departmentId} onChange={(e) => { setDepartmentId(e.target.value); setPage(1); }} aria-label="Organization">
+            <option value="">All organizations</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </Select>
+          <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} aria-label="Status">
+            <option value="active">Active</option><option value="inactive">Inactive</option><option value="">All status</option>
+          </Select>
+        </div>
       </div>
       {error && <Alert>{error}</Alert>}
       <DataTable columns={columns} rows={data?.data ?? []} rowKey={(e) => e.id} loading={loading} onRowClick={openEdit}
