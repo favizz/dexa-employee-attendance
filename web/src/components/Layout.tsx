@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { LayoutDashboard, LogOut, Menu, X } from 'lucide-react';
+import { CalendarCheck, Fingerprint, LayoutDashboard, LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '../auth';
 import { Avatar } from './ui';
 
@@ -20,6 +20,9 @@ export function Layout() {
         <div className="brand"><span className="brand-mark">D</span><span>Dexa <b>HR</b></span></div>
         <nav>
           {item('/dashboard', 'Dashboard', <LayoutDashboard size={18} />)}
+          <p className="nav-group">Time Management</p>
+          {item('/live-attendance', 'Live Attendance', <Fingerprint size={18} />)}
+          {item('/my-attendance', 'My Attendance Log', <CalendarCheck size={18} />)}
         </nav>
       </aside>
       {open && <div className="sidebar-scrim" onClick={() => setOpen(false)} />}

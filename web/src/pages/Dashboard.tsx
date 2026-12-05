@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Fingerprint } from 'lucide-react';
 import { api } from '../api';
 import { useAuth } from '../auth';
@@ -19,6 +20,7 @@ function EmployeeHome() {
         <b>{!r ? "You haven't clocked in today" : r.clockOutAt ? `You worked today from ${fmtTime(r.clockInAt)} to ${fmtTime(r.clockOutAt)}` : `Clocked in at ${fmtTime(r.clockInAt)}. Don't forget to clock out.`}</b>
         <span className="muted">{today ? `Schedule ${today.schedule.shiftStart} - ${today.schedule.shiftEnd}` : ''}</span>
       </div>
+      <Link to="/live-attendance" className="btn btn-primary">Open Live Attendance</Link>
     </div>
   );
 }
