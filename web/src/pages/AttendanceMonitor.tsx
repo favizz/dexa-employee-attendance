@@ -1,29 +1,38 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ClipboardList, Eye, Search } from 'lucide-react';
 import { api, qs } from '../api';
 import { LIMITS } from '../limits';
 import { Column, DataTable } from '../components/DataTable';
+import { DateRange, useSlashFocus } from '../components/DateRange';
 import { PhotoCell } from '../components/PhotoCell';
 import { WorkModeBadge } from '../components/WorkModeBadge';
-import { Alert, Avatar, Badge, EmptyState, Field, Input, PageHeader, Select } from '../components/ui';
+import { Alert, Avatar, Badge, EmptyState, Input, PageHeader, Select } from '../components/ui';
 import { daysAgoYmd, fmtDate, fmtDuration, fmtTime, todayYmd } from '../format';
 import type { Attendance, Department, Paged } from '../types';
 
 const LIMIT = 15;
 
+const FILTERS_KEY = 'dexa.monitoring.filters';
+
 // HR view of submitted attendance. Read only by design: there are no edit or delete actions here.
 export function AttendanceMonitor() {
   const [departments, setDepartments] = useState<Department[]>([]);
   // Filters can arrive in the URL (the dashboard numbers link here), e.g. ?from=2026-12-05&to=2026-12-05&status=LATE
+  // Otherwise the last filters of this session come back (Nielsen #6 recognition rather than recall).
   const [params] = useSearchParams();
-  const [from, setFrom] = useState(params.get('from') ?? daysAgoYmd(6));
-  const [to, setTo] = useState(params.get('to') ?? todayYmd());
-  const [search, setSearch] = useState('');
+  const saved: Record<string, string> = params.size ? {} : (() => { try { return JSON.parse(sessionStorage.getItem(FILTERS_KEY) ?? '{}'); } catch { return {}; } })();
+  const pick = (k: string, d = '') => params.get(k) ?? saved[k] ?? d;
+  const [from, setFrom] = useState(pick('from', daysAgoYmd(6)));
+  const [to, setTo] = useState(pick('to', todayYmd()));
+  const [search, setSearch] = useState(pick('search'));
   const [q, setQ] = useState('');
-  const [departmentId, setDepartmentId] = useState('');
-  const [status, setStatus] = useState(params.get('status') ?? '');
-  const [workMode, setWorkMode] = useState(params.get('workMode') ?? '');
+  const [departmentId, setDepartmentId] = useState(pick('departmentId'));
+  const [status, setStatus] = useState(pick('status'));
+  const [workMode, setWorkMode] = useState(pick('workMode'));
+  const searchRef = useRef<HTMLInputElement>(null);
+  useSlashFocus(searchRef);
+  useEffect(() => { try { sessionStorage.setItem(FILTERS_KEY, JSON.stringify({ from, to, search, departmentId, status, workMode })); } catch { /* private mode */ } }, [from, to, search, departmentId, status, workMode]);
   const [page, setPage] = useState(1);
   const [data, setData] = useState<Paged<Attendance> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -56,7 +65,7 @@ export function AttendanceMonitor() {
     <>
       <PageHeader title="Attendance Monitoring" subtitle="Attendance submitted by employees." actions={<Badge tone="blue"><Eye size={13} /> View only</Badge>} />
       <div className="toolbar card">
-        <div className="search"><Search size={16} /><Input placeholder="Search employee name or ID" value={search} onChange={(e) => setSearch(e.target.value)} maxLength={LIMITS.search.max} aria-label="Search employees" /></div>
+        <div className="search"><Search size={16} /><Input ref={searchRef} placeholder="Search employee name or ID (press /)" value={search} onChange={(e) => setSearch(e.target.value)} maxLength={LIMITS.search.max} aria-label="Search employees" /></div>
         <Select value={departmentId} onChange={(e) => { setDepartmentId(e.target.value); setPage(1); }} aria-label="Organization">
           <option value="">All organizations</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </Select>
@@ -66,8 +75,7 @@ export function AttendanceMonitor() {
         <Select value={workMode} onChange={(e) => { setWorkMode(e.target.value); setPage(1); }} aria-label="Work location">
           <option value="">All locations</option><option value="WFH">WFH (home)</option><option value="WFO">WFO (office)</option><option value="OUTSIDE">Outside</option><option value="UNVERIFIED">Unverified</option>
         </Select>
-        <Field label="From">{(id) => <Input id={id} type="date" value={from} max={to} onChange={(e) => { setFrom(e.target.value); setPage(1); }} />}</Field>
-        <Field label="To">{(id) => <Input id={id} type="date" value={to} min={from} max={todayYmd()} onChange={(e) => { setTo(e.target.value); setPage(1); }} />}</Field>
+        <DateRange from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); setPage(1); }} />
       </div>
       {error && <Alert>{error}</Alert>}
       <DataTable columns={columns} rows={data?.data ?? []} rowKey={(a) => a.id} loading={loading}
