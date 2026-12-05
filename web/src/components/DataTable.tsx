@@ -14,6 +14,7 @@ interface Props<T> {
 }
 
 // Talenta-style table: sticky header, row hover, skeleton rows while loading, and "1-10 of 42" pagination.
+// On phones each row turns into a card; data-label carries the column name for that layout.
 export function DataTable<T>({ columns, rows, rowKey, loading, empty, onRowClick, page = 1, limit = 10, total, onPage }: Props<T>) {
   const pages = total !== undefined ? Math.max(1, Math.ceil(total / limit)) : 1;
   return (
@@ -31,7 +32,7 @@ export function DataTable<T>({ columns, rows, rowKey, loading, empty, onRowClick
               : rows.map((r) => (
                   <tr key={rowKey(r)} className={onRowClick ? 'clickable' : ''} onClick={onRowClick ? () => onRowClick(r) : undefined}
                     tabIndex={onRowClick ? 0 : undefined} onKeyDown={onRowClick ? (e) => e.key === 'Enter' && onRowClick(r) : undefined}>
-                    {columns.map((c) => <td key={c.key} style={{ textAlign: c.align }}>{c.render(r)}</td>)}
+                    {columns.map((c) => <td key={c.key} data-label={c.header} style={{ textAlign: c.align }}>{c.render(r)}</td>)}
                   </tr>
                 ))}
           </tbody>

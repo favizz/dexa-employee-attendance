@@ -1,22 +1,26 @@
-import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { CalendarCheck, ClipboardList, Fingerprint, LayoutDashboard, LogOut, Menu, Users, X } from 'lucide-react';
+import { CalendarCheck, ClipboardList, Fingerprint, Home, LayoutDashboard, LogOut, Users } from 'lucide-react';
 import { useAuth } from '../auth';
 import { Avatar } from './ui';
 
-// Talenta-like shell: white sidebar with grouped menus, top bar with the signed-in person.
+// Talenta-like shell. Desktop: white sidebar with grouped menus and a top bar.
+// Phone: a blue top bar and a bottom tab bar with Live Attendance as the big middle button, like Talenta's mobile app.
 export function Layout() {
   const { user, employee, logout } = useAuth();
-  const [open, setOpen] = useState(false);
   const isHr = user?.role === 'HR_ADMIN';
   const item = (to: string, label: string, icon: JSX.Element) => (
-    <NavLink to={to} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`} onClick={() => setOpen(false)}>
+    <NavLink to={to} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+      {icon}<span>{label}</span>
+    </NavLink>
+  );
+  const tab = (to: string, label: string, icon: JSX.Element) => (
+    <NavLink to={to} className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>
       {icon}<span>{label}</span>
     </NavLink>
   );
   return (
     <div className="shell">
-      <aside className={`sidebar ${open ? 'open' : ''}`}>
+      <aside className="sidebar">
         <div className="brand"><span className="brand-mark">D</span><span>Dexa <b>HR</b></span></div>
         <nav>
           {item('/dashboard', 'Dashboard', <LayoutDashboard size={18} />)}
@@ -32,10 +36,9 @@ export function Layout() {
           )}
         </nav>
       </aside>
-      {open && <div className="sidebar-scrim" onClick={() => setOpen(false)} />}
       <div className="main">
         <header className="topbar">
-          <button className="icon-btn menu-btn" onClick={() => setOpen(!open)} aria-label="Menu">{open ? <X size={20} /> : <Menu size={20} />}</button>
+          <span className="brand topbar-brand"><span className="brand-mark">D</span><span>Dexa <b>HR</b></span></span>
           <span className="company">Dexa Group</span>
           <div className="topbar-user">
             <div className="who">
@@ -48,6 +51,15 @@ export function Layout() {
         </header>
         <main className="content"><Outlet /></main>
       </div>
+      <nav className={`tabbar ${isHr ? 'tabbar-5' : ''}`} aria-label="Main">
+        {tab('/dashboard', 'Home', <Home size={20} />)}
+        {isHr && tab('/employees', 'Employees', <Users size={20} />)}
+        <NavLink to="/live-attendance" className={({ isActive }) => `tab tab-main ${isActive ? 'active' : ''}`}>
+          <span className="tab-fab"><Fingerprint size={24} /></span><span>Attendance</span>
+        </NavLink>
+        {isHr && tab('/attendance', 'Monitoring', <ClipboardList size={20} />)}
+        {tab('/my-attendance', 'My Log', <CalendarCheck size={20} />)}
+      </nav>
     </div>
   );
 }
