@@ -1,6 +1,8 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
 export const PASSWORD = 'Password123!';
+/** Demo home used by test employees; the browser's position (playwright.config) is 16 m from it. */
+export const HOME = { homeLabel: 'Bekasi Barat, Bekasi', homeLatitude: -6.234, homeLongitude: 106.99 };
 export const isMobile = (page: Page) => (page.viewportSize()?.width ?? 1280) <= 860;
 
 let seq = 0;
@@ -18,7 +20,7 @@ export async function createEmployee(request: APIRequestContext, name = 'Uji Cob
   const email = `ui-${unique()}@dexa.test`;
   const res = await request.post('/api/employees', {
     headers: { authorization: `Bearer ${token}` },
-    data: { fullName: name, email, departmentId: 2, jobPosition: 'QA Engineer', employmentStatus: 'CONTRACT', joinDate: '2026-12-01', password: 'Welcome123' },
+    data: { fullName: name, email, departmentId: 2, jobPosition: 'QA Engineer', employmentStatus: 'CONTRACT', joinDate: '2026-12-01', password: 'Welcome123', ...HOME },
   });
   expect(res.status()).toBe(201);
   return { email, password: 'Welcome123', ...(await res.json()) } as { email: string; password: string; id: number; fullName: string; employeeCode: string };

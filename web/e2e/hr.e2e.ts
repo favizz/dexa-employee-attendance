@@ -13,6 +13,7 @@ test('HR adds an employee: the form explains each limit before saving', async ({
   await expect(form.getByText('Enter at least 2 characters').first()).toBeVisible();
   await expect(form.getByText('Enter the email')).toBeVisible();
   await expect(form.getByText('At least 8 characters')).toBeVisible();
+  await expect(form.getByText('Choose the home area')).toBeVisible();
 
   await form.getByLabel('Full name').fill('X'.repeat(80));
   await expect(form.getByLabel('Full name')).toHaveValue('X'.repeat(60)); // civil registry limit
@@ -29,6 +30,8 @@ test('HR adds an employee: the form explains each limit before saving', async ({
   await form.getByLabel('Phone (optional)').fill('0812-3456-7890');
   await form.getByLabel('Job position').fill('Data Analyst');
   await form.getByLabel('Initial password').fill('Welcome123');
+  await form.getByLabel('Home area').selectOption('Beji, Depok');
+  await expect(form.getByLabel('Latitude')).toHaveValue('-6.402'); // filled from the area
   await save.click();
   await expect(page.getByText(/^Siti Nur'aini added as DXA-\d{4}$/)).toBeVisible();
 
@@ -49,7 +52,7 @@ test('HR monitors attendance read-only and opens the selfie', async ({ page, req
   const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
   const res = await request.post('/api/attendance/clock-in', {
     headers: { authorization: `Bearer ${token}` },
-    multipart: { photo: { name: 'selfie.jpg', mimeType: 'image/jpeg', buffer: jpeg }, note: 'Monitoring test' },
+    multipart: { photo: { name: 'selfie.jpg', mimeType: 'image/jpeg', buffer: jpeg }, note: 'Monitoring test', latitude: '-6.2341', longitude: '106.9901', accuracy: '15' },
   });
   expect(res.status()).toBe(201);
 
@@ -60,6 +63,8 @@ test('HR monitors attendance read-only and opens the selfie', async ({ page, req
   const row = page.locator('tbody tr', { hasText: 'Agus Setiawan' });
   await expect(row).toHaveCount(1);
   await expect(row.getByText('Monitoring test')).toBeVisible();
+  await expect(row.getByText('WFH')).toBeVisible();
+  await expect(row.getByText('16 m from home')).toBeVisible();
   await row.getByRole('button', { name: 'View clock-in photo' }).click();
   await expect(page.getByRole('dialog', { name: /Agus Setiawan · Clock-in photo/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /edit|delete/i })).toHaveCount(0);

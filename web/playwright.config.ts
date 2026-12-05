@@ -17,7 +17,9 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:8080',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    permissions: ['camera'],
+    permissions: ['camera', 'geolocation'],
+    // Every test stands at the demo home of the employees it creates (Bekasi Barat), so clock-ins are WFH.
+    geolocation: { latitude: -6.2341, longitude: 106.9901, accuracy: 15 },
     launchOptions: { args: fakeCamera },
     // PW_CHANNEL=chromium runs the full Chromium build instead of the headless shell (handy offline).
     ...(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {}),
