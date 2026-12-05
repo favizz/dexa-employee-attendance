@@ -1,15 +1,31 @@
 import 'dotenv/config';
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.setGlobalPrefix('api');
   app.enableCors({ origin: (process.env.CORS_ORIGIN ?? 'http://localhost:5173').split(',') });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
-  const port = Number(process.env.GATEWAY_PORT ?? 3000);
+
+  // Single-container deployments serve the built React app from here, on the same origin as the API.
+  // (With Docker Compose, nginx in the web container does this instead.)
+  const staticDir = process.env.STATIC_DIR ? resolve(process.env.STATIC_DIR) : '';
+  if (staticDir && existsSync(join(staticDir, 'index.html'))) {
+    app.useStaticAssets(staticDir, { index: false, maxAge: '1h' });
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      if (req.method !== 'GET' || req.path.startsWith('/api')) return next();
+      res.sendFile(join(staticDir, 'index.html')); // client-side routes such as /employees
+    });
+  }
+
+  const port = Number(process.env.GATEWAY_PORT ?? process.env.PORT ?? 3000);
   await app.listen(port);
-  new Logger('gateway').log(`HTTP API on http://localhost:${port}/api`);
+  new Logger('gateway').log(`HTTP API on http://localhost:${port}/api${staticDir ? ` (serving ${staticDir})` : ''}`);
 }
 bootstrap();
