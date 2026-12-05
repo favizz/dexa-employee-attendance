@@ -51,13 +51,13 @@ export function AttendanceMonitor() {
 
   const columns: Column<Attendance>[] = [
     { key: 'name', header: 'Employee', render: (a) => <div className="person"><Avatar name={a.employee?.fullName ?? '?'} size={32} /><div><b>{a.employee?.fullName ?? `#${a.employeeId}`}</b><span className="muted small">{a.employee?.employeeCode} · {a.employee?.departmentName}</span></div></div> },
-    { key: 'date', header: 'Date', render: (a) => fmtDate(a.workDate) },
+    { key: 'date', header: 'Date', render: (a) => fmtDate(a.workDate, { day: '2-digit', month: 'short', year: 'numeric' }) },
     { key: 'in', header: 'Clock in', render: (a) => fmtTime(a.clockInAt) },
     { key: 'out', header: 'Clock out', render: (a) => fmtTime(a.clockOutAt) },
-    { key: 'dur', header: 'Work hours', render: (a) => fmtDuration(a.workMinutes) },
-    { key: 'st', header: 'Status', render: (a) => <Badge tone={a.status === 'LATE' ? 'red' : 'green'}>{a.status === 'LATE' ? 'Late' : 'On time'}</Badge> },
+    { key: 'dur', header: 'Work hours', phone: 'hide', render: (a) => fmtDuration(a.workMinutes) },
+    { key: 'st', header: 'Status', phone: 'badge', render: (a) => <Badge tone={a.status === 'LATE' ? 'red' : 'green'}>{a.status === 'LATE' ? 'Late' : 'On time'}</Badge> },
     { key: 'loc', header: 'Location', render: (a) => <WorkModeBadge loc={a.clockInLocation} mode={a.workMode} /> },
-    { key: 'note', header: 'Note', render: (a) => <span className="muted clamp">{a.clockInNote || '-'}</span> },
+    { key: 'note', header: 'Note', phone: 'hide', render: (a) => <span className="muted clamp">{a.clockInNote || '-'}</span> },
     { key: 'photo', header: 'Photos', render: (a) => <PhotoCell a={a} /> },
   ];
 
@@ -65,16 +65,18 @@ export function AttendanceMonitor() {
     <>
       <PageHeader title="Attendance Monitoring" subtitle="Attendance submitted by employees." actions={<Badge tone="blue"><Eye size={13} /> View only</Badge>} />
       <div className="toolbar card">
-        <div className="search"><Search size={16} /><Input ref={searchRef} placeholder="Search employee name or ID (press /)" value={search} onChange={(e) => setSearch(e.target.value)} maxLength={LIMITS.search.max} aria-label="Search employees" /></div>
-        <Select value={departmentId} onChange={(e) => { setDepartmentId(e.target.value); setPage(1); }} aria-label="Organization">
-          <option value="">All organizations</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-        </Select>
-        <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} aria-label="Attendance status">
-          <option value="">All status</option><option value="ON_TIME">On time</option><option value="LATE">Late</option>
-        </Select>
-        <Select value={workMode} onChange={(e) => { setWorkMode(e.target.value); setPage(1); }} aria-label="Work location">
-          <option value="">All locations</option><option value="WFH">WFH (home)</option><option value="WFO">WFO (office)</option><option value="OUTSIDE">Outside</option><option value="UNVERIFIED">Unverified</option>
-        </Select>
+        <div className="toolbar-row">
+          <div className="search"><Search size={16} /><Input ref={searchRef} placeholder="Search employee name or ID (press /)" value={search} onChange={(e) => setSearch(e.target.value)} maxLength={LIMITS.search.max} aria-label="Search employees" /></div>
+          <Select value={departmentId} onChange={(e) => { setDepartmentId(e.target.value); setPage(1); }} aria-label="Organization">
+            <option value="">All organizations</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </Select>
+          <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} aria-label="Attendance status">
+            <option value="">All status</option><option value="ON_TIME">On time</option><option value="LATE">Late</option>
+          </Select>
+          <Select value={workMode} onChange={(e) => { setWorkMode(e.target.value); setPage(1); }} aria-label="Work location">
+            <option value="">All locations</option><option value="WFH">WFH (home)</option><option value="WFO">WFO (office)</option><option value="OUTSIDE">Outside</option><option value="UNVERIFIED">Unverified</option>
+          </Select>
+        </div>
         <DateRange from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); setPage(1); }} />
       </div>
       {error && <Alert>{error}</Alert>}

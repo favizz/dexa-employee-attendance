@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Building2, CalendarCheck, ChevronDown, CircleHelp, ClipboardList, Fingerprint, Home, LayoutDashboard, LogOut, Users } from 'lucide-react';
+import { Building2, CalendarCheck, ChevronDown, CircleHelp, ClipboardList, Clock, Fingerprint, Home, LayoutDashboard, LogOut, Users } from 'lucide-react';
 import { useAuth } from '../auth';
+import { fmtDate, todayYmd } from '../format';
 import { Avatar } from './ui';
 
 const TITLES: Record<string, string> = {
@@ -45,6 +46,7 @@ export function Layout() {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const isHr = user?.role === 'HR_ADMIN';
+  const pageTitle = TITLES[pathname] ?? 'Dexa HR';
   const item = (to: string, label: string, icon: JSX.Element) => (
     <NavLink to={to} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>{icon}<span>{label}</span></NavLink>
   );
@@ -72,9 +74,19 @@ export function Layout() {
       </aside>
       <div className="main">
         <header className="topbar">
-          <span className="company"><Building2 size={16} /> Dexa Group</span>
-          <span className="topbar-title">{TITLES[pathname] ?? 'Dexa HR'}</span>
-          <div className="topbar-right"><ProfileMenu /></div>
+          <div className="topbar-left">
+            <span className="company"><Building2 size={15} /> Dexa Group</span>
+            <span className="topbar-sep" aria-hidden>/</span>
+            <span className="topbar-crumb">{pageTitle}</span>
+          </div>
+          <div className="topbar-title-wrap">
+            <span className="brand-mark brand-mark-sm" aria-hidden>D</span>
+            <span className="topbar-title">{pageTitle}</span>
+          </div>
+          <div className="topbar-right">
+            <span className="topbar-meta" title="Company shift schedule (Asia/Jakarta)"><Clock size={13} /> {fmtDate(todayYmd(), { weekday: 'short', day: '2-digit', month: 'short' })} · 09:00–18:00 WIB</span>
+            <ProfileMenu />
+          </div>
         </header>
         <main className="content"><Outlet /></main>
       </div>
