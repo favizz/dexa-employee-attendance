@@ -1,0 +1,26 @@
+import { ReactNode } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { useAuth } from './auth';
+import { Layout } from './components/Layout';
+import { Dashboard } from './pages/Dashboard';
+import { Login } from './pages/Login';
+
+function RequireAuth({ children, hr }: { children: ReactNode; hr?: boolean }) {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="boot"><span className="spinner" /></div>;
+  if (!user) return <Navigate to="/login" replace />;
+  if (hr && user.role !== 'HR_ADMIN') return <Navigate to="/dashboard" replace />;
+  return <>{children}</>;
+}
+
+export function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route element={<RequireAuth><Layout /></RequireAuth>}>
+        <Route path="/dashboard" element={<Dashboard />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+    </Routes>
+  );
+}
