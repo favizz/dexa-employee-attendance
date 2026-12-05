@@ -4,7 +4,7 @@
   --primary-600: #3b4fc4;
   --primary-50: #eef1fd;
   --text: #232933;
-  --muted: #6b7280;
+  --muted: #5d6472; /* 4.5:1 or better on white and on the light grey surfaces (WCAG AA) */
   --border: #e4e7ec;
   --canvas: #f4f6fa;
   --card: #ffffff;
