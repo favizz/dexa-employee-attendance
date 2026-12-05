@@ -1,0 +1,40 @@
+# Same stack on PostgreSQL instead of MySQL (the cloud deployment uses PostgreSQL on Neon):
+#   docker compose -f docker-compose.yml -f docker-compose.postgres.yml up --build
+x-pg-env: &pg-env
+  DB_TYPE: postgres
+  DB_HOST: postgres
+  DB_PORT: 5432
+
+x-pg-backend: &pg-backend
+  environment: *pg-env
+  depends_on: !override
+    postgres: { condition: service_healthy }
+
+services:
+  mysql:
+    profiles: ["mysql"] # not started in this variant
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: dexa
+      POSTGRES_PASSWORD: dexa_secret
+      POSTGRES_DB: dexa
+    ports: ["5433:5432"]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./db/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "dexa"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  auth: *pg-backend
+  employee: *pg-backend
+  attendance: *pg-backend
+  gateway:
+    environment: *pg-env
+
+volumes:
+  postgres-data:
