@@ -26,13 +26,25 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.SHA }}
-      - name: Trigger the Render deploy for this commit
+      - name: Deploy this commit on Render
         env:
-          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          SERVICE: ${{ vars.RENDER_SERVICE_ID }}
         run: |
-          test -n "$HOOK" || { echo "::error::Secret RENDER_DEPLOY_HOOK_URL is not set"; exit 1; }
-          test -n "$APP_URL" || { echo "::error::Variable APP_URL is not set"; exit 1; }
-          curl -fsS -X POST "$HOOK&ref=$SHA" -o /dev/null
+          test -n "$RENDER_API_KEY" || { echo "::error::Secret RENDER_API_KEY is not set"; exit 1; }
+          test -n "$SERVICE" -a -n "$APP_URL" || { echo "::error::Variables RENDER_SERVICE_ID and APP_URL must be set"; exit 1; }
+          api() { curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" -H 'Content-Type: application/json' "$@"; }
+          id=$(api -X POST "https://api.render.com/v1/services/$SERVICE/deploys" -d "{\"commitId\":\"$SHA\"}" | node -pe 'JSON.parse(require("fs").readFileSync(0)).id')
+          echo "Render deploy $id for $SHA"
+          for i in $(seq 1 90); do
+            status=$(api "https://api.render.com/v1/services/$SERVICE/deploys/$id" | node -pe 'JSON.parse(require("fs").readFileSync(0)).status')
+            case "$status" in
+              live) echo "Deploy is live"; exit 0 ;;
+              build_failed|update_failed|pre_deploy_failed|canceled|deactivated) echo "::error::Render deploy ended as $status"; exit 1 ;;
+            esac
+            echo "waiting ($i): $status"; sleep 10
+          done
+          echo "::error::Render deploy did not finish within 15 minutes"; exit 1
       - name: Wait until production runs this commit
         run: |
           for i in $(seq 1 90); do

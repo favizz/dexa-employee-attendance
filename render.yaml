@@ -1,6 +1,7 @@
 # Render Blueprint: the live demo. One free web service built from deploy/Dockerfile.
 # The database is PostgreSQL on Neon (one database per service); its password is set in the Render dashboard.
-# Deploys are triggered by the GitHub Actions "Deploy" workflow after CI passes on main (autoDeploy is off).
+# Deploys are triggered by the GitHub Actions "Deploy" workflow through the Render API after CI passes on main
+# (autoDeploy is off, so only commits that passed CI reach production).
 services:
   - type: web
     name: dexa-employee-attendance
