@@ -1,0 +1,68 @@
+import { useEffect, useState } from 'react';
+import { ClipboardList, Eye, Search } from 'lucide-react';
+import { api, qs } from '../api';
+import { Column, DataTable } from '../components/DataTable';
+import { PhotoCell } from '../components/PhotoCell';
+import { Alert, Avatar, Badge, EmptyState, Field, Input, PageHeader, Select } from '../components/ui';
+import { daysAgoYmd, fmtDate, fmtDuration, fmtTime, todayYmd } from '../format';
+import type { Attendance, Department, Paged } from '../types';
+
+const LIMIT = 15;
+
+// HR view of submitted attendance. Read only by design: there are no edit or delete actions here.
+export function AttendanceMonitor() {
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [from, setFrom] = useState(daysAgoYmd(6));
+  const [to, setTo] = useState(todayYmd());
+  const [search, setSearch] = useState('');
+  const [q, setQ] = useState('');
+  const [departmentId, setDepartmentId] = useState('');
+  const [status, setStatus] = useState('');
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<Paged<Attendance> | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => { api<Department[]>('/departments').then(setDepartments).catch(() => {}); }, []);
+  useEffect(() => { const t = setTimeout(() => { setQ(search); setPage(1); }, 300); return () => clearTimeout(t); }, [search]);
+  useEffect(() => {
+    if (!from || !to) return;
+    setLoading(true);
+    api<Paged<Attendance>>(`/attendance${qs({ from, to, search: q, departmentId, status, page, limit: LIMIT })}`)
+      .then((r) => { setData(r); setError(null); })
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, [from, to, q, departmentId, status, page]);
+
+  const columns: Column<Attendance>[] = [
+    { key: 'name', header: 'Employee', render: (a) => <div className="person"><Avatar name={a.employee?.fullName ?? '?'} size={32} /><div><b>{a.employee?.fullName ?? `#${a.employeeId}`}</b><span className="muted small">{a.employee?.employeeCode} · {a.employee?.departmentName}</span></div></div> },
+    { key: 'date', header: 'Date', render: (a) => fmtDate(a.workDate) },
+    { key: 'in', header: 'Clock in', render: (a) => fmtTime(a.clockInAt) },
+    { key: 'out', header: 'Clock out', render: (a) => fmtTime(a.clockOutAt) },
+    { key: 'dur', header: 'Work hours', render: (a) => fmtDuration(a.workMinutes) },
+    { key: 'st', header: 'Status', render: (a) => <Badge tone={a.status === 'LATE' ? 'red' : 'green'}>{a.status === 'LATE' ? 'Late' : 'On time'}</Badge> },
+    { key: 'note', header: 'Note', render: (a) => <span className="muted clamp">{a.clockInNote || '-'}</span> },
+    { key: 'photo', header: 'Photos', render: (a) => <PhotoCell a={a} /> },
+  ];
+
+  return (
+    <>
+      <PageHeader title="Attendance Monitoring" subtitle="Attendance submitted by employees." actions={<Badge tone="blue"><Eye size={13} /> View only</Badge>} />
+      <div className="toolbar card">
+        <div className="search"><Search size={16} /><Input placeholder="Search employee name or ID" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search employees" /></div>
+        <Select value={departmentId} onChange={(e) => { setDepartmentId(e.target.value); setPage(1); }} aria-label="Organization">
+          <option value="">All organizations</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+        </Select>
+        <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} aria-label="Attendance status">
+          <option value="">All status</option><option value="ON_TIME">On time</option><option value="LATE">Late</option>
+        </Select>
+        <Field label="From">{(id) => <Input id={id} type="date" value={from} max={to} onChange={(e) => { setFrom(e.target.value); setPage(1); }} />}</Field>
+        <Field label="To">{(id) => <Input id={id} type="date" value={to} min={from} max={todayYmd()} onChange={(e) => { setTo(e.target.value); setPage(1); }} />}</Field>
+      </div>
+      {error && <Alert>{error}</Alert>}
+      <DataTable columns={columns} rows={data?.data ?? []} rowKey={(a) => a.id} loading={loading}
+        page={page} limit={LIMIT} total={data?.total} onPage={setPage}
+        empty={<EmptyState icon={<ClipboardList size={28} />} title="No attendance in this period" text="Change the dates or filters." />} />
+    </>
+  );
+}
