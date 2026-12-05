@@ -2,7 +2,9 @@ import { ChangeEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, RefreshCw, Upload } from 'lucide-react';
 import { Button } from './ui';
 
-const MAX_BYTES = 5 * 1024 * 1024;
+import { LIMITS } from '../limits';
+
+const MAX_BYTES = LIMITS.photoBytes;
 
 // Takes a selfie with the webcam (like Talenta's live attendance). If the camera is blocked or missing,
 // the employee can upload a photo instead. Returns a JPEG/PNG/WebP file through onChange.

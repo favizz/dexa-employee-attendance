@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Plus, Search, Users } from 'lucide-react';
 import { api, qs } from '../api';
+import { LIMITS } from '../limits';
 import { useAuth } from '../auth';
 import { Column, DataTable } from '../components/DataTable';
 import { useToast } from '../components/Toast';
@@ -56,7 +57,7 @@ export function Employees() {
       <PageHeader title="Employee Directory" subtitle={data ? `${data.total} employees` : undefined}
         actions={<Button onClick={() => setEditing('new')} disabled={!departments.length}><Plus size={16} /> Add employee</Button>} />
       <div className="toolbar card">
-        <div className="search"><Search size={16} /><Input placeholder="Search name, ID, email or position" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search employees" /></div>
+        <div className="search"><Search size={16} /><Input placeholder="Search name, ID, email or position" value={search} onChange={(e) => setSearch(e.target.value)} maxLength={LIMITS.search.max} aria-label="Search employees" /></div>
         <Select value={departmentId} onChange={(e) => { setDepartmentId(e.target.value); setPage(1); }} aria-label="Organization">
           <option value="">All organizations</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </Select>
