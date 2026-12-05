@@ -86,7 +86,7 @@ export function Dashboard() {
   const { user, employee } = useAuth();
   return (
     <>
-      <PageHeader title={`${greeting()}, ${employee?.fullName.split(' ')[0] ?? ''}`} subtitle={fmtDate(todayYmd(), { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })} />
+      <PageHeader showOnPhone title={`${greeting()}, ${employee?.fullName.split(' ')[0] ?? ''}`} subtitle={fmtDate(todayYmd(), { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })} />
       <div className={user?.role === 'HR_ADMIN' ? 'dash-grid' : ''} style={user?.role === 'HR_ADMIN' ? undefined : { maxWidth: 380 }}>
         <TodayWidget />
         {user?.role === 'HR_ADMIN' && <HrOverview />}

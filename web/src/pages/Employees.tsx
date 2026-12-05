@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { Plus, Search, Users } from 'lucide-react';
 import { api, qs } from '../api';
 import { LIMITS } from '../limits';
 import { useAuth } from '../auth';
 import { Column, DataTable } from '../components/DataTable';
+import { useSlashFocus } from '../components/DateRange';
 import { useToast } from '../components/Toast';
 import { Alert, Avatar, Badge, Button, EmptyState, Input, PageHeader, Select } from '../components/ui';
 import { EMPLOYMENT_LABEL, fmtDate } from '../format';
@@ -17,6 +18,8 @@ export function Employees() {
   const toast = useToast();
   const [departments, setDepartments] = useState<Department[]>([]);
   const [search, setSearch] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
+  useSlashFocus(searchRef);
   const [q, setQ] = useState('');
   const [departmentId, setDepartmentId] = useState('');
   const [status, setStatus] = useState('active');
@@ -57,7 +60,7 @@ export function Employees() {
       <PageHeader title="Employee Directory" subtitle={data ? `${data.total} employees` : undefined}
         actions={<Button onClick={() => setEditing('new')} disabled={!departments.length}><Plus size={16} /> Add employee</Button>} />
       <div className="toolbar card">
-        <div className="search"><Search size={16} /><Input placeholder="Search name, ID, email or position" value={search} onChange={(e) => setSearch(e.target.value)} maxLength={LIMITS.search.max} aria-label="Search employees" /></div>
+        <div className="search"><Search size={16} /><Input ref={searchRef} placeholder="Search name, ID, email or position (press /)" value={search} onChange={(e) => setSearch(e.target.value)} maxLength={LIMITS.search.max} aria-label="Search employees" /></div>
         <Select value={departmentId} onChange={(e) => { setDepartmentId(e.target.value); setPage(1); }} aria-label="Organization">
           <option value="">All organizations</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </Select>

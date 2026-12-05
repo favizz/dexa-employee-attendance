@@ -6,6 +6,7 @@ import { AttendanceMonitor } from './pages/AttendanceMonitor';
 import { Dashboard } from './pages/Dashboard';
 import { Employees } from './pages/Employees';
 import { LiveAttendance } from './pages/LiveAttendance';
+import { Help } from './pages/Help';
 import { Login } from './pages/Login';
 import { MyAttendance } from './pages/MyAttendance';
 
@@ -25,6 +26,7 @@ export function App() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/live-attendance" element={<LiveAttendance />} />
         <Route path="/my-attendance" element={<MyAttendance />} />
+        <Route path="/help" element={<Help />} />
         <Route path="/employees" element={<RequireAuth hr><Employees /></RequireAuth>} />
         <Route path="/attendance" element={<RequireAuth hr><AttendanceMonitor /></RequireAuth>} />
       </Route>

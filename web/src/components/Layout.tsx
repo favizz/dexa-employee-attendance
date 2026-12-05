@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Building2, CalendarCheck, ChevronDown, ClipboardList, Fingerprint, Home, LayoutDashboard, LogOut, Users } from 'lucide-react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Building2, CalendarCheck, ChevronDown, CircleHelp, ClipboardList, Fingerprint, Home, LayoutDashboard, LogOut, Users } from 'lucide-react';
 import { useAuth } from '../auth';
 import { Avatar } from './ui';
 
 const TITLES: Record<string, string> = {
   '/dashboard': 'Home', '/live-attendance': 'Live Attendance', '/my-attendance': 'My Attendance Log',
-  '/employees': 'Employee Directory', '/attendance': 'Attendance Monitoring',
+  '/employees': 'Employee Directory', '/attendance': 'Attendance Monitoring', '/help': 'Help',
 };
 
 function ProfileMenu() {
@@ -32,6 +32,7 @@ function ProfileMenu() {
       {open && (
         <div className="menu" role="menu">
           <div className="menu-head"><b>{employee?.fullName}</b><span>{employee?.email}</span><span>{employee?.employeeCode} · {role}</span></div>
+          <Link className="menu-item" role="menuitem" to="/help" onClick={() => setOpen(false)}><CircleHelp size={16} /> Help</Link>
           <button className="menu-item" role="menuitem" onClick={logout}><LogOut size={16} /> Sign out</button>
         </div>
       )}
@@ -67,6 +68,7 @@ export function Layout() {
             </>
           )}
         </nav>
+        <div className="sidebar-foot"><NavLink to="/help" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><CircleHelp size={16} /><span>Help</span></NavLink></div>
       </aside>
       <div className="main">
         <header className="topbar">
@@ -82,6 +84,7 @@ export function Layout() {
         {tab('/my-attendance', 'My Log', <CalendarCheck size={20} />)}
         {isHr && tab('/employees', 'Employees', <Users size={20} />)}
         {isHr && tab('/attendance', 'Monitoring', <ClipboardList size={20} />)}
+        {!isHr && tab('/help', 'Help', <CircleHelp size={20} />)}
       </nav>
     </div>
   );

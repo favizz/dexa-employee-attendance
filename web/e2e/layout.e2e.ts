@@ -7,6 +7,7 @@ const pages = [
   ['/my-attendance', /My Attendance/],
   ['/employees', /Employee Directory/],
   ['/attendance', /Attendance Monitoring/],
+  ['/help', /Help/],
 ] as const;
 
 test('every page fits the screen with no sideways scrolling or console errors', async ({ page }) => {

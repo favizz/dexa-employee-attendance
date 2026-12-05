@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { CalendarX } from 'lucide-react';
 import { api, qs } from '../api';
 import { Column, DataTable } from '../components/DataTable';
+import { DateRange } from '../components/DateRange';
 import { PhotoCell } from '../components/PhotoCell';
 import { WorkModeBadge } from '../components/WorkModeBadge';
-import { Alert, Badge, EmptyState, Field, Input, PageHeader } from '../components/ui';
+import { Alert, Badge, EmptyState, PageHeader } from '../components/ui';
 import { daysAgoYmd, fmtDate, fmtDuration, fmtTime, todayYmd } from '../format';
 import type { Attendance } from '../types';
 
@@ -40,8 +41,7 @@ export function MyAttendance() {
     <>
       <PageHeader title="My Attendance Log" subtitle={`${rows.length} days recorded · ${late} late`} />
       <div className="filters card">
-        <Field label="From">{(id) => <Input id={id} type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />}</Field>
-        <Field label="To">{(id) => <Input id={id} type="date" value={to} min={from} max={todayYmd()} onChange={(e) => setTo(e.target.value)} />}</Field>
+        <DateRange from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }} />
       </div>
       {error && <Alert>{error}</Alert>}
       <DataTable columns={columns} rows={rows} rowKey={(a) => a.id} loading={loading}

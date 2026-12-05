@@ -43,13 +43,22 @@ const osStep = (os: OS, kind: Kind) => {
 };
 
 /** Step-by-step fix for a blocked camera or location, for the person's own OS and browser. */
-export function PermissionHelp({ kind }: { kind: Kind }) {
-  const os = detectOS();
-  const browser = detectBrowser();
+export function PermissionHelp({ kind, os = detectOS(), browser = detectBrowser() }: { kind: Kind; os?: OS; browser?: Browser }) {
   return (
     <ol className="help-steps">
       <li><b>In the browser:</b> {browserStep(browser, kind)}</li>
       <li><b>On {OS_NAME[os]}:</b> {osStep(os, kind)}</li>
     </ol>
+  );
+}
+
+/** Every OS, for the help page: people often help a colleague on another device. */
+export function PermissionHelpAll({ kind }: { kind: Kind }) {
+  const all: OS[] = ['macos', 'windows', 'linux', 'chromeos', 'android', 'ios'];
+  return (
+    <table>
+      <thead><tr><th>Device</th><th>Setting to turn on</th></tr></thead>
+      <tbody>{all.map((os) => <tr key={os}><td>{OS_NAME[os]}</td><td>{osStep(os, kind)}</td></tr>)}</tbody>
+    </table>
   );
 }
