@@ -2,13 +2,13 @@ import { BadRequestException, Body, Controller, ForbiddenException, Get, Param, 
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { memoryStorage } from 'multer';
-import { ATTENDANCE, AuthUser, EMPLOYEE, Role } from '@app/common';
+import { ATTENDANCE, AuthUser, EMPLOYEE, LIMITS, Role } from '@app/common';
 import { Services } from './clients';
 import { ClockDto, DateRangeQuery, ListAttendanceQuery } from './dto';
 import { CurrentUser, Roles } from './security';
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const upload = FileInterceptor('photo', { storage: memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
+const upload = FileInterceptor('photo', { storage: memoryStorage(), limits: { fileSize: LIMITS.photoBytes, files: 1 } });
 
 enum PhotoKind { IN = 'in', OUT = 'out' }
 
