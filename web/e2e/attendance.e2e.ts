@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { apiToken, createEmployee, navigate, signIn, watchConsole } from './helpers';
+import { apiToken, createEmployee, isMobile, navigate, signIn, takeSelfie, watchConsole } from './helpers';
 
 test('employee clocks in and out with a selfie, then sees it in the log', async ({ page, request }) => {
   const errors = watchConsole(page);
@@ -15,7 +15,7 @@ test('employee clocks in and out with a selfie, then sees it in the log', async 
   await page.getByRole('button', { name: 'Clock In' }).click();
   const dialog = page.getByRole('dialog', { name: 'Clock In' });
   await expect(dialog.getByRole('button', { name: 'Clock In' })).toBeDisabled(); // no photo yet
-  await dialog.getByRole('button', { name: 'Take photo' }).click();
+  await takeSelfie(page);
   const note = dialog.getByLabel('Note (optional)');
   await note.fill('n'.repeat(300));
   await expect(note).toHaveValue('n'.repeat(255));
@@ -31,7 +31,7 @@ test('employee clocks in and out with a selfie, then sees it in the log', async 
   // Clock out
   await page.getByRole('button', { name: 'Clock Out' }).click();
   const out = page.getByRole('dialog', { name: 'Clock Out' });
-  await out.getByRole('button', { name: 'Take photo' }).click();
+  await takeSelfie(page);
   await out.getByRole('button', { name: 'Clock Out' }).click();
   await expect(page.getByText("You're done for today. Thanks!")).toBeVisible();
   await expect(page.locator('.log img.log-photo')).toHaveCount(2);
@@ -47,8 +47,8 @@ test('a reload keeps the attendance, because it comes from the server', async ({
   await signIn(page, me.email, me.password);
   await page.goto('/live-attendance');
   await page.getByRole('button', { name: 'Clock In' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Take photo' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Clock In' }).click();
+  await takeSelfie(page);
+  await page.getByRole('dialog', { name: 'Clock In' }).getByRole('button', { name: 'Clock In' }).click();
   await expect(page.locator('.log li')).toHaveCount(1);
   await page.reload();
   await expect(page.locator('.log li')).toHaveCount(1);
@@ -63,8 +63,8 @@ test('outside home and office: allowed, clearly labelled, and HR sees it as Outs
   await expect(page.getByText('Outside your home and office')).toBeVisible();
   await expect(page.getByText(/km from your home\. You can still clock in/)).toBeVisible();
   await page.getByRole('button', { name: 'Clock In' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Take photo' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Clock In' }).click();
+  await takeSelfie(page);
+  await page.getByRole('dialog', { name: 'Clock In' }).getByRole('button', { name: 'Clock In' }).click();
   await expect(page.locator('.log li').first().getByText('Outside')).toBeVisible();
 
   const hr = await apiToken(request);
@@ -84,4 +84,27 @@ test('location blocked: clock-in is disabled and the fix is explained for this O
   await expect(page.getByText(/^On (macOS|Windows|Linux|Android|iPhone\/iPad|ChromeOS|your device):$/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Clock In' })).toBeDisabled();
   await context.close();
+});
+
+test('phone camera: full screen, shutter in the thumb zone, portrait photo', async ({ page, request }) => {
+  test.skip(!isMobile(page), 'phone layout only');
+  const me = await createEmployee(request, 'Putri Ayu');
+  await signIn(page, me.email, me.password);
+  await page.goto('/live-attendance');
+  await page.getByRole('button', { name: 'Clock In' }).click();
+  const camera = page.getByRole('dialog', { name: 'Take your attendance photo' });
+  await expect(camera).toBeVisible();
+  const view = page.viewportSize()!;
+  const cam = await camera.boundingBox();
+  expect(cam).toMatchObject({ x: 0, y: 0, width: view.width, height: view.height }); // full screen
+  const shutter = (await page.getByRole('button', { name: 'Take photo' }).boundingBox())!;
+  expect(shutter.y + shutter.height / 2).toBeGreaterThan(view.height * 0.8); // bottom fifth: where the thumb rests
+  expect(Math.abs(shutter.x + shutter.width / 2 - view.width / 2)).toBeLessThan(2); // centred
+  expect(shutter.width).toBeGreaterThanOrEqual(64);
+  await page.getByRole('button', { name: 'Take photo' }).click();
+  const use = (await page.getByRole('button', { name: 'Use photo' }).boundingBox())!;
+  expect(use.y).toBeGreaterThan(view.height * 0.8); // confirm sits in the same zone
+  await page.getByRole('button', { name: 'Use photo' }).click();
+  const size = await page.getByRole('img', { name: 'Your attendance photo' }).evaluate((img: HTMLImageElement) => ({ w: img.naturalWidth, h: img.naturalHeight }));
+  expect(size.h / size.w).toBeCloseTo(4 / 3, 1); // 3:4 portrait
 });

@@ -384,3 +384,23 @@ select.input { padding-right: 28px; }
   .table-foot { flex-direction: column; gap: 6px; text-align: center; }
   .mode { align-items: flex-end; }
 }
+
+/* ---------- phone camera: full screen, controls where the thumb rests ---------- */
+.camera-open { width: 100%; height: 100%; border: 0; background: none; color: #e5e7eb; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; cursor: pointer; font-size: 14px; }
+.camera-full { position: fixed; inset: 0; z-index: 90; background: #000; color: #fff; display: flex; flex-direction: column; }
+.camera-full-top { display: flex; align-items: center; justify-content: space-between; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; font-size: 14px; }
+.camera-full-view { position: relative; flex: 1; display: grid; place-items: center; overflow: hidden; }
+.camera-full-view video, .camera-full-view img { width: 100%; height: 100%; object-fit: cover; }
+.camera-full-view video { transform: scaleX(-1); }
+.camera-full-view .face-guide { inset: 14% 16% 26%; }
+.camera-full .camera-placeholder { color: #e5e7eb; max-width: 340px; }
+.camera-full .help-steps { text-align: left; color: #e5e7eb; }
+/* Bottom bar: thumb zone. Shutter in the centre, 64 px; side buttons 44 px (Apple HIG / Material minimum). */
+.camera-full-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 28px calc(22px + env(safe-area-inset-bottom)); background: #000; }
+.cam-btn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.14); color: #fff; cursor: pointer; }
+.cam-pill { flex: 1; height: 48px; border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.35); background: transparent; color: #fff; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.cam-pill-primary { background: #fff; color: #111; border-color: #fff; }
+.camera-full .shutter { width: 72px; height: 72px; background: #fff; box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.35); border: 3px solid #000; }
+.camera-full-error { position: absolute; left: 16px; right: 16px; bottom: calc(120px + env(safe-area-inset-bottom)); background: rgba(198, 40, 40, 0.9); padding: 8px 12px; border-radius: 6px; font-size: 13px; }
+/* In the clock-in sheet the preview is a confirmation, not the main event: keep the note and Submit in view. */
+.modal .camera-frame { max-height: 40vh; max-width: min(360px, calc(40vh * 0.75)); }
