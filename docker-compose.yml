@@ -1,4 +1,4 @@
-# Whole backend: MySQL + 4 NestJS services.  docker compose up --build  ->  http://localhost:3000/api
+# Whole stack: MySQL + 4 NestJS services + React web app.  docker compose up --build  ->  http://localhost:8080
 # Each service creates its own tables on start (TypeORM migrations); MySQL only creates the empty databases.
 x-backend-env: &backend-env
   DB_TYPE: mysql
@@ -19,7 +19,7 @@ x-backend-env: &backend-env
   ATTENDANCE_HOST: attendance
   ATTENDANCE_PORT: 4003
   GATEWAY_PORT: 3000
-  CORS_ORIGIN: http://localhost:5173
+  CORS_ORIGIN: http://localhost:8080
   APP_TIMEZONE: Asia/Jakarta
   SHIFT_START: "09:00"
   SHIFT_END: "18:00"
@@ -63,6 +63,12 @@ services:
     build: { context: ./backend, args: { APP: gateway } }
     depends_on: [auth, employee, attendance]
     ports: ["3000:3000"]
+
+  web:
+    build: { context: ./web }
+    depends_on: [gateway]
+    ports: ["8080:80"]
+    restart: unless-stopped
 
 volumes:
   mysql-data:
