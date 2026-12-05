@@ -7,7 +7,12 @@
     "build": "nest build auth && nest build employee && nest build attendance && nest build gateway",
     "dev": "concurrently -k -n auth,employee,attendance,gateway -c blue,green,magenta,cyan \"nest start auth --watch\" \"nest start employee --watch\" \"nest start attendance --watch\" \"nest start gateway --watch\"",
     "start": "concurrently -k -n auth,employee,attendance,gateway -c blue,green,magenta,cyan \"node dist/apps/auth/main.js\" \"node dist/apps/employee/main.js\" \"node dist/apps/attendance/main.js\" \"node dist/apps/gateway/main.js\"",
-    "test": "jest"
+    "test": "jest",
+    "setup": "node scripts/setup.mjs",
+    "wait-for-api": "node scripts/wait-for-api.mjs",
+    "smoke": "node scripts/smoke-test.mjs",
+    "prod-check": "node scripts/prod-check.mjs",
+    "load-test": "node scripts/load-test.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",

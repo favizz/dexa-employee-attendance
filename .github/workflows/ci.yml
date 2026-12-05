@@ -46,6 +46,28 @@ jobs:
       - run: npm run build
       - run: npm test
 
+  cross-os:
+    name: Unit tests on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Backend build and unit tests
+        working-directory: backend
+        run: npm ci && npm run build && npm test -- --ci
+      - name: Web unit tests and build
+        working-directory: web
+        run: npm ci && npm test && npm run build
+      - name: Setup script works without a Unix shell
+        working-directory: backend
+        run: npm run setup
+
   e2e:
     name: E2E on ${{ matrix.db }}
     needs: [backend, web]
@@ -63,9 +85,9 @@ jobs:
           echo "COMPOSE=docker compose -p dexa $files" >> "$GITHUB_ENV"
           docker compose -p dexa $files up --build -d
       - name: Wait until sign-in works
-        run: bash backend/scripts/wait-for-api.sh http://localhost:8080/api
+        run: node backend/scripts/wait-for-api.mjs http://localhost:8080/api
       - name: Smoke test through nginx
-        run: bash backend/scripts/smoke-test.sh http://localhost:8080/api
+        run: node backend/scripts/smoke-test.mjs http://localhost:8080/api
       - name: Service logs
         if: failure()
         run: $COMPOSE logs --no-color --tail 200
@@ -87,7 +109,7 @@ jobs:
         working-directory: web
         run: npm ci && npx playwright install --with-deps chromium
       - name: Wait until sign-in works
-        run: bash backend/scripts/wait-for-api.sh http://localhost:8080/api
+        run: node backend/scripts/wait-for-api.mjs http://localhost:8080/api
       - name: Playwright (1280x800 and Pixel 7, fake camera)
         working-directory: web
         run: npx playwright test
@@ -116,9 +138,9 @@ jobs:
             -e AUTH_DB_NAME=dexa_auth -e EMPLOYEE_DB_NAME=dexa_employee -e ATTENDANCE_DB_NAME=dexa_attendance \
             -e JWT_SECRET=ci-only-secret -e APP_VERSION=${{ github.sha }} dexa-app
       - name: Wait until sign-in works
-        run: bash backend/scripts/wait-for-api.sh http://localhost:10000/api
+        run: node backend/scripts/wait-for-api.mjs http://localhost:10000/api
       - name: Smoke test
-        run: bash backend/scripts/smoke-test.sh http://localhost:10000/api
+        run: node backend/scripts/smoke-test.mjs http://localhost:10000/api
       - name: The web app is served by the same container
         run: curl -fsS http://localhost:10000/employees | grep -q '<div id="root">'
       - name: Container logs

@@ -54,4 +54,4 @@ jobs:
           done
           echo "::error::Production did not switch to $SHA within 15 minutes"; exit 1
       - name: Production check (read only)
-        run: bash backend/scripts/prod-check.sh "$APP_URL/api"
+        run: node backend/scripts/prod-check.mjs "$APP_URL/api"
