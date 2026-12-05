@@ -1,0 +1,45 @@
+name: Deploy
+
+# Continuous deployment: every commit on main that passes CI goes to production on Render.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  production:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.APP_URL }}
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+      - name: Trigger the Render deploy for this commit
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          test -n "$HOOK" || { echo "::error::Secret RENDER_DEPLOY_HOOK_URL is not set"; exit 1; }
+          test -n "$APP_URL" || { echo "::error::Variable APP_URL is not set"; exit 1; }
+          curl -fsS -X POST "$HOOK&ref=$SHA" -o /dev/null
+      - name: Wait until production runs this commit
+        run: |
+          for i in $(seq 1 90); do
+            live=$(curl -fsS "$APP_URL/api/health" | node -pe 'JSON.parse(require("fs").readFileSync(0)).version' 2>/dev/null || true)
+            if [ "$live" = "$SHA" ]; then echo "Live: $live"; exit 0; fi
+            echo "waiting ($i): live=${live:-unreachable}"; sleep 10
+          done
+          echo "::error::Production did not switch to $SHA within 15 minutes"; exit 1
+      - name: Production check (read only)
+        run: bash backend/scripts/prod-check.sh "$APP_URL/api"

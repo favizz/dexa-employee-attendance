@@ -1,0 +1,42 @@
+# Render Blueprint: the live demo. One free web service built from deploy/Dockerfile.
+# The database is PostgreSQL on Neon (one database per service); its password is set in the Render dashboard.
+# Deploys are triggered by the GitHub Actions "Deploy" workflow after CI passes on main (autoDeploy is off).
+services:
+  - type: web
+    name: dexa-employee-attendance
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: DB_TYPE
+        value: postgres
+      - key: DB_HOST
+        sync: false # Neon pooled host, e.g. ep-xxx-pooler.ap-southeast-1.aws.neon.tech
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSL
+        value: "true"
+      - key: AUTH_DB_NAME
+        value: dexa_auth
+      - key: EMPLOYEE_DB_NAME
+        value: dexa_employee
+      - key: ATTENDANCE_DB_NAME
+        value: dexa_attendance
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 8h
+      - key: APP_TIMEZONE
+        value: Asia/Jakarta
+      - key: SHIFT_START
+        value: "09:00"
+      - key: SHIFT_END
+        value: "18:00"
