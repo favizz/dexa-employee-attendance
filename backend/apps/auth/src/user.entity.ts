@@ -6,7 +6,7 @@ import { Role } from '@app/common';
 export class User {
   @PrimaryGeneratedColumn() id!: number;
   @Column({ name: 'employee_id' }) employeeId!: number;
-  @Column({ length: 150 }) email!: string;
+  @Column({ length: 254 }) email!: string;
   @Column({ name: 'password_hash', length: 100, select: false }) passwordHash!: string;
   @Column({ type: 'varchar', length: 20, default: Role.EMPLOYEE }) role!: Role;
   @Column({ name: 'is_active', type: 'boolean', default: true }) isActive!: boolean;

@@ -14,12 +14,14 @@ test('HR adds an employee: the form explains each limit before saving', async ({
   await expect(form.getByText('Enter the email')).toBeVisible();
   await expect(form.getByText('At least 8 characters')).toBeVisible();
 
-  await form.getByLabel('Full name').fill('X'.repeat(130));
-  await expect(form.getByLabel('Full name')).toHaveValue('X'.repeat(120)); // maxLength stops at 120
+  await form.getByLabel('Full name').fill('X'.repeat(80));
+  await expect(form.getByLabel('Full name')).toHaveValue('X'.repeat(60)); // civil registry limit
   await form.getByLabel('Full name').fill('Budi 2');
   await expect(form.getByText('Use letters, spaces, dots, apostrophes and hyphens only')).toBeVisible();
   await form.getByLabel('Phone (optional)').fill('0812abc');
-  await expect(form.getByText('Digits, spaces, dashes and a leading + only')).toBeVisible();
+  await expect(form.getByText('Start with 0 or +, then digits, spaces or dashes')).toBeVisible();
+  await form.getByLabel('Phone (optional)').fill('02112345');
+  await expect(form.getByText('Too short: 8 digits, at least 9')).toBeVisible();
 
   const email = `ui-hr-${Date.now()}@dexa.test`;
   await form.getByLabel('Full name').fill("Siti Nur'aini");

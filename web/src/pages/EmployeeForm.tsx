@@ -59,7 +59,7 @@ export function EmployeeForm({ employee, departments, selfId, onClose, onSaved }
         <div className="form-grid">
           <Field label="Full name" error={errors.fullName}>{(id) => <Input id={id} value={f.fullName} onChange={set('fullName')} maxLength={LIMITS.fullName.max} autoComplete="name" />}</Field>
           <Field label="Email (used to sign in)" error={errors.email}>{(id) => <Input id={id} type="email" value={f.email} onChange={set('email')} maxLength={LIMITS.email.max} autoComplete="email" />}</Field>
-          <Field label="Phone (optional)" error={errors.phone}>{(id) => <Input id={id} type="tel" inputMode="tel" value={f.phone} onChange={set('phone')} maxLength={LIMITS.phone.max} placeholder="0812-3456-7890" />}</Field>
+          <Field label="Phone (optional)" error={errors.phone}>{(id) => <Input id={id} type="tel" inputMode="tel" value={f.phone} onChange={set('phone')} maxLength={LIMITS.phone.maxLength} placeholder="0812-3456-7890" />}</Field>
         </div>
         <h4 className="form-section">Employment data</h4>
         <div className="form-grid">

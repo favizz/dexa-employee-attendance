@@ -1,4 +1,4 @@
-import { LIMITS, maxJoinDate, PATTERNS } from './limits';
+import { LIMITS, maxJoinDate, PATTERNS, phoneDigits, utf8Bytes } from './limits';
 
 // Form checks that mirror the API's DTO rules, so people see the problem before they submit.
 export interface EmployeeFormValues {
@@ -19,11 +19,17 @@ export function validateEmployee(f: EmployeeFormValues, { editing }: { editing: 
   const email = f.email.trim();
   if (!email) e.email = 'Enter the email';
   else if (len(email) > L.email.max) e.email = `Use at most ${L.email.max} characters`;
-  else if (!PATTERNS.email.test(email) || email.split('@')[0].length > 64) e.email = 'Enter a valid email';
+  else if (!PATTERNS.email.test(email)) e.email = 'Enter a valid email, like name@company.com';
+  else if (email.split('@')[0].length > L.email.localMax) e.email = `The part before @ can be at most ${L.email.localMax} characters`;
 
   const phone = f.phone.trim();
-  if (phone && (len(phone) < L.phone.min || len(phone) > L.phone.max)) e.phone = `Use ${L.phone.min}-${L.phone.max} characters`;
-  else if (phone && !PATTERNS.phone.test(phone)) e.phone = 'Digits, spaces, dashes and a leading + only';
+  if (phone) {
+    const digits = phoneDigits(phone);
+    if (!PATTERNS.phone.test(phone)) e.phone = 'Start with 0 or +, then digits, spaces or dashes';
+    else if (digits < L.phone.minDigits) e.phone = `Too short: ${digits} digits, at least ${L.phone.minDigits}`;
+    else if (digits > L.phone.maxDigits) e.phone = `Too long: ${digits} digits, at most ${L.phone.maxDigits}`;
+    else if (len(phone) > L.phone.maxLength) e.phone = `Use fewer spaces or dashes (at most ${L.phone.maxLength} characters)`;
+  }
 
   if (!f.departmentId) e.departmentId = 'Choose a department';
 
@@ -33,11 +39,12 @@ export function validateEmployee(f: EmployeeFormValues, { editing }: { editing: 
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f.joinDate)) e.joinDate = 'Choose the join date';
   else if (f.joinDate < L.joinDate.min) e.joinDate = `Must be on or after ${L.joinDate.min}`;
-  else if (f.joinDate > maxJoinDate(today)) e.joinDate = 'Must be within one year from today';
+  else if (f.joinDate > maxJoinDate(today)) e.joinDate = `Must be within ${L.joinDate.maxDaysAhead} days from today`;
 
   if (!editing || f.password) {
-    if (f.password.length < L.password.min) e.password = `At least ${L.password.min} characters`;
-    else if (f.password.length > L.password.max) e.password = `At most ${L.password.max} characters`;
+    if (len(f.password) < L.password.min) e.password = `At least ${L.password.min} characters`;
+    else if (len(f.password) > L.password.max) e.password = `At most ${L.password.max} characters`;
+    else if (utf8Bytes(f.password) > L.password.maxBytes) e.password = 'Too many emoji or special symbols; use fewer';
   }
   return e;
 }

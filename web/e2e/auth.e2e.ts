@@ -11,10 +11,10 @@ test('wrong password shows one generic message', async ({ page }) => {
 
 test('sign-in fields stop at their maximum length', async ({ page }) => {
   await page.goto('/login');
-  await page.getByLabel('Email').fill('a'.repeat(200));
-  await expect(page.getByLabel('Email')).toHaveValue('a'.repeat(150));
+  await page.getByLabel('Email').fill('a'.repeat(300));
+  await expect(page.getByLabel('Email')).toHaveValue('a'.repeat(254)); // RFC 5321
   await page.getByLabel('Password', { exact: true }).fill('p'.repeat(100));
-  await expect(page.getByLabel('Password', { exact: true })).toHaveValue('p'.repeat(72));
+  await expect(page.getByLabel('Password', { exact: true })).toHaveValue('p'.repeat(64)); // NIST SP 800-63B
 });
 
 test('HR signs in and sees the layout for this screen size', async ({ page }) => {

@@ -1,6 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
-import { LIMITS, maxJoinDate } from '@app/common';
+import { LIMITS, maxJoinDate, utf8Bytes } from '@app/common';
 import { ClockDto, CreateEmployeeDto, ListEmployeesQuery, LoginDto, UpdateEmployeeDto } from './dto';
 
 // Boundary tests: each limit is checked at min-1, min, max and max+1.
@@ -21,7 +21,7 @@ describe('CreateEmployeeDto limits', () => {
     expect(validateSync(plainToInstance(CreateEmployeeDto, valid))).toHaveLength(0);
   });
 
-  it('full name: 2-120 characters, trimmed, letters and . \' - only', () => {
+  it('full name: 2-60 characters (civil registry limit), trimmed, letters and . \' - only', () => {
     bad(CreateEmployeeDto, with_({ fullName: name(LIMITS.fullName.min - 1) }), 'fullName');
     ok(CreateEmployeeDto, with_({ fullName: name(LIMITS.fullName.min) }), 'fullName');
     ok(CreateEmployeeDto, with_({ fullName: name(LIMITS.fullName.max) }), 'fullName');
@@ -31,12 +31,14 @@ describe('CreateEmployeeDto limits', () => {
     bad(CreateEmployeeDto, with_({ fullName: '<script>' }), 'fullName');
     ok(CreateEmployeeDto, with_({ fullName: "Siti Nur'aini" }), 'fullName');
     ok(CreateEmployeeDto, with_({ fullName: 'A. Pratama-Putra' }), 'fullName');
+    ok(CreateEmployeeDto, with_({ fullName: 'Sukarno' }), 'fullName'); // single-word names are valid
     ok(CreateEmployeeDto, with_({ fullName: '  Dewi Lestari  ' }), 'fullName');
   });
 
-  it('email: valid format, at most 150 characters', () => {
+  it('email: valid format, at most 254 characters, at most 64 before @ (RFC 5321)', () => {
     // The part before @ may be at most 64 characters (RFC 5321), so the extra length goes into the domain.
-    const email = (n: number) => `${'a'.repeat(60)}@${'b'.repeat(n - 107)}.${'c'.repeat(40)}.test`;
+    // Domain labels are at most 63 characters (RFC 1035), so the length is spread over several labels.
+    const email = (n: number) => `${'a'.repeat(60)}@${'b'.repeat(45)}.${'c'.repeat(45)}.${'d'.repeat(45)}.${'e'.repeat(n - 204)}.test`;
     expect(email(LIMITS.email.max)).toHaveLength(LIMITS.email.max);
     bad(CreateEmployeeDto, with_({ email: `${'a'.repeat(65)}@dexa.test` }), 'email');
     ok(CreateEmployeeDto, with_({ email: email(LIMITS.email.max) }), 'email');
@@ -45,13 +47,16 @@ describe('CreateEmployeeDto limits', () => {
     bad(CreateEmployeeDto, with_({ email: 'budi dexa.test' }), 'email');
   });
 
-  it('phone: optional, 6-20 characters, digits with spaces or dashes', () => {
+  it('phone: optional, 9-15 digits (E.164), starts with 0 or +, at most 20 characters with separators', () => {
     ok(CreateEmployeeDto, with_({ phone: undefined }), 'phone');
-    bad(CreateEmployeeDto, with_({ phone: '12345' }), 'phone');
-    ok(CreateEmployeeDto, with_({ phone: '123456' }), 'phone');
-    ok(CreateEmployeeDto, with_({ phone: '+62 812-3456-7890123' }), 'phone'); // 20 characters
-    bad(CreateEmployeeDto, with_({ phone: '+62 812-3456-78901234' }), 'phone'); // 21 characters
-    bad(CreateEmployeeDto, with_({ phone: '------' }), 'phone');
+    bad(CreateEmployeeDto, with_({ phone: '02112345' }), 'phone'); // 8 digits
+    ok(CreateEmployeeDto, with_({ phone: '021123456' }), 'phone'); // 9 digits: Jakarta landline
+    ok(CreateEmployeeDto, with_({ phone: '0812-3456-7890' }), 'phone'); // 12 digits: mobile
+    ok(CreateEmployeeDto, with_({ phone: '+62 812 3456 7890' }), 'phone');
+    ok(CreateEmployeeDto, with_({ phone: '+123456789012345' }), 'phone'); // 15 digits
+    bad(CreateEmployeeDto, with_({ phone: '+1234567890123456' }), 'phone'); // 16 digits
+    bad(CreateEmployeeDto, with_({ phone: '+62 812 - 3456 - 7890' }), 'phone'); // 21 characters
+    bad(CreateEmployeeDto, with_({ phone: '812345678' }), 'phone'); // no 0 or +
     bad(CreateEmployeeDto, with_({ phone: '0812abc' }), 'phone');
   });
 
@@ -62,16 +67,20 @@ describe('CreateEmployeeDto limits', () => {
     bad(CreateEmployeeDto, with_({ jobPosition: 'x'.repeat(LIMITS.jobPosition.max + 1) }), 'jobPosition');
   });
 
-  it('password: 8-72 characters', () => {
+  it('password: 8-64 characters (NIST) and at most 72 UTF-8 bytes (bcrypt)', () => {
     bad(CreateEmployeeDto, with_({ password: 'x'.repeat(LIMITS.password.min - 1) }), 'password');
     ok(CreateEmployeeDto, with_({ password: 'x'.repeat(LIMITS.password.min) }), 'password');
     ok(CreateEmployeeDto, with_({ password: 'x'.repeat(LIMITS.password.max) }), 'password');
     bad(CreateEmployeeDto, with_({ password: 'x'.repeat(LIMITS.password.max + 1) }), 'password');
+    const emoji = '🔒'.repeat(18) + 'x'; // 19 characters but 73 bytes
+    expect(utf8Bytes(emoji)).toBe(73);
+    bad(CreateEmployeeDto, with_({ password: emoji }), 'password');
+    ok(CreateEmployeeDto, with_({ password: '🔒'.repeat(18) }), 'password'); // 72 bytes
   });
 
-  it('join date: real YYYY-MM-DD between 1990-01-01 and one year from today', () => {
-    bad(CreateEmployeeDto, with_({ joinDate: '1989-12-31' }), 'joinDate');
-    ok(CreateEmployeeDto, with_({ joinDate: '1990-01-01' }), 'joinDate');
+  it('join date: real YYYY-MM-DD between the founding of Dexa (1969) and 90 days from today', () => {
+    bad(CreateEmployeeDto, with_({ joinDate: '1968-12-31' }), 'joinDate');
+    ok(CreateEmployeeDto, with_({ joinDate: '1969-01-01' }), 'joinDate');
     ok(CreateEmployeeDto, with_({ joinDate: maxJoinDate() }), 'joinDate');
     const tooLate = new Date(`${maxJoinDate()}T00:00:00Z`); tooLate.setUTCDate(tooLate.getUTCDate() + 1);
     bad(CreateEmployeeDto, with_({ joinDate: tooLate.toISOString().slice(0, 10) }), 'joinDate');
@@ -88,6 +97,7 @@ describe('CreateEmployeeDto limits', () => {
 describe('UpdateEmployeeDto limits', () => {
   it('allows clearing the phone with an empty string, but not junk', () => {
     ok(UpdateEmployeeDto, { phone: '' }, 'phone');
+    ok(UpdateEmployeeDto, { phone: '0812-3456-7890' }, 'phone');
     bad(UpdateEmployeeDto, { phone: 'abc' }, 'phone');
   });
   it('treats every field as optional but still checks the ones sent', () => {
