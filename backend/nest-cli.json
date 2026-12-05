@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json.schemastore.org/nest-cli",
+  "monorepo": true,
+  "root": "apps/auth",
+  "sourceRoot": "apps/auth/src",
+  "compilerOptions": { "webpack": true, "tsConfigPath": "apps/auth/tsconfig.app.json" },
+  "projects": {
+    "auth": { "type": "application", "root": "apps/auth", "entryFile": "main", "sourceRoot": "apps/auth/src", "compilerOptions": { "tsConfigPath": "apps/auth/tsconfig.app.json" } },
+    "common": { "type": "library", "root": "libs/common", "entryFile": "index", "sourceRoot": "libs/common/src", "compilerOptions": { "tsConfigPath": "libs/common/tsconfig.lib.json" } }
+  }
+}
