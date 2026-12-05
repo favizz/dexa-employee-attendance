@@ -1,7 +1,8 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
-import * as bcrypt from 'bcryptjs';
+// Native bcrypt: hashing runs on libuv's thread pool instead of blocking the event loop (see load test).
+import * as bcrypt from 'bcrypt';
 import { Repository } from 'typeorm';
 import { AuthUser, Role, rpcError } from '@app/common';
 import { User } from './user.entity';
