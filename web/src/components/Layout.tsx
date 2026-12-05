@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { CalendarCheck, Fingerprint, LayoutDashboard, LogOut, Menu, Users, X } from 'lucide-react';
+import { CalendarCheck, ClipboardList, Fingerprint, LayoutDashboard, LogOut, Menu, Users, X } from 'lucide-react';
 import { useAuth } from '../auth';
 import { Avatar } from './ui';
 
@@ -27,6 +27,7 @@ export function Layout() {
             <>
               <p className="nav-group">HR Admin</p>
               {item('/employees', 'Employee Directory', <Users size={18} />)}
+              {item('/attendance', 'Attendance Monitoring', <ClipboardList size={18} />)}
             </>
           )}
         </nav>
