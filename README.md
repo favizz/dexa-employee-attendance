@@ -1,26 +1,24 @@
 # Dexa Employee Attendance
 
-My submission for the Dexa Group fullstack developer skill test. It is a WFH attendance system modelled on Talenta's Live Attendance:
+My submission for the Dexa Group fullstack developer skill test. It is a WFH attendance system modelled on Mekari Talenta's Live Attendance, for phones and desktops:
 
 - **Employee app (Aplikasi Absensi WFH Karyawan):** employees sign in, then clock in and out with a selfie as proof of working from home. The server records the date and time.
 - **HR app (Aplikasi Monitoring Karyawan):** HR admins add and update employee master data, and view submitted attendance read-only, with photos.
 
 **Stack:** NestJS 11 (TypeScript) microservices over TCP, MySQL 8.4 (PostgreSQL also supported), React 18 + Vite. Everything runs with Docker Compose.
 
-**Live demo:** https://dexa-employee-attendance.onrender.com (free hosting: the first visit after a quiet spell takes about a minute while the server wakes up). Demo accounts are below.
+**Live demo:** https://dexa-employee-attendance.vercel.app (web on Vercel, API on Render, data on Neon). The free API sleeps when idle; the first visit after a quiet spell shows "Waking up the server" for up to a minute. Demo accounts are below.
+
+**Full documentation** (features, technology choices, input rules, tests, performance, scalability): [DOCUMENTATION.md](DOCUMENTATION.md).
 
 [![CI](https://github.com/favizz/dexa-employee-attendance/actions/workflows/ci.yml/badge.svg)](https://github.com/favizz/dexa-employee-attendance/actions/workflows/ci.yml)
 [![Deploy](https://github.com/favizz/dexa-employee-attendance/actions/workflows/deploy.yml/badge.svg)](https://github.com/favizz/dexa-employee-attendance/actions/workflows/deploy.yml)
 
-![Live attendance](docs/screenshots/live-attendance.png)
+| Phone: Live Attendance | Phone: HR dashboard | Desktop: attendance monitoring (view only) |
+| --- | --- | --- |
+| ![Live attendance on a phone](docs/screenshots/mobile-live-attendance.png) | ![HR dashboard on a phone](docs/screenshots/mobile-dashboard.png) | ![Attendance monitoring on a desktop](docs/screenshots/desktop-attendance.png) |
 
-| HR dashboard | Employee directory |
-| --- | --- |
-| ![HR dashboard](docs/screenshots/hr-dashboard.png) | ![Employee directory](docs/screenshots/employee-directory.png) |
-| **Attendance monitoring (view only)** | **Phone width** |
-| ![Attendance monitoring](docs/screenshots/attendance-monitoring.png) | ![Mobile](docs/screenshots/mobile.png) |
-
-The screenshots were taken with Chrome's built-in test camera, which is why the selfies are green shapes.
+On a phone the app uses Talenta's mobile layout (bottom tab bar, big Live Attendance button, cards instead of tables) and can be installed to the home screen. On a desktop it uses Talenta's web layout (sidebar and top bar).
 
 ## Run it
 
@@ -62,13 +60,18 @@ cd ../web && npm install && npm run dev       # http://localhost:5173 (proxies /
 
 ```bash
 cd backend
-npm test                                      # unit tests: work-day time zone, late rule, clock-in and photo rules
-bash scripts/smoke-test.sh                    # 29 end-to-end API checks against a running stack
+npm test                                      # 22 unit tests: input limits, CORS, late rule, work day, clock-in and photo rules
+bash scripts/smoke-test.sh                    # 37 end-to-end API checks against a running stack
 bash scripts/smoke-test.sh http://localhost:8080/api   # same, through the Docker web container
-bash scripts/prod-check.sh https://dexa-employee-attendance.onrender.com/api# read-only check of a deployed instance
+bash scripts/prod-check.sh https://dexa-employee-attendance.onrender.com/api   # read-only check of production
+node scripts/load-test.mjs http://localhost:3000/api   # latency percentiles and throughput
+
+cd ../web
+npm test                                      # 27 unit tests for the form rules
+npx playwright install chromium && npx playwright test   # browser tests on desktop and a phone profile
 ```
 
-CI runs all of this on every pull request, on both MySQL and PostgreSQL (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+CI runs all of this on every pull request, with the end-to-end tests on both MySQL and PostgreSQL (see [CONTRIBUTING.md](CONTRIBUTING.md)). Results are in [DOCUMENTATION.md](DOCUMENTATION.md#7-testing).
 
 ## How the brief is covered
 
@@ -137,14 +140,17 @@ All routes are under `/api` and need `Authorization: Bearer <token>`, except log
 ## Deployment
 
 ```
- PR ──▶ CI (build, unit, E2E on MySQL + PostgreSQL, release image) ──▶ merge to main
-                                                                          │
+ PR ──▶ CI (build, unit, E2E on MySQL + PostgreSQL, browser tests, release image) + Vercel preview ──▶ merge to main
+                                                                                                         │
  main ──▶ CI again ──▶ Deploy workflow ──▶ Render API: deploy this exact commit
-                                     └──▶ wait for /api/health to report that commit ──▶ read-only production check
+                   │                 └──▶ wait for /api/health to report that commit ──▶ read-only production check
+                   └──▶ Vercel production deploy of the web app
 ```
 
-- **Hosting:** one Render web service (free tier, Singapore) built from `deploy/Dockerfile` and described in `render.yaml`. Free instances have no private network, so the four services run as separate processes in one container (`deploy/run-all.mjs`), still talking over TCP. The gateway also serves the built React app. With Docker Compose, or on a paid plan, each service runs in its own container.
+- **Web:** Vercel, from `web/` (`web/vercel.json`), with `VITE_API_URL` pointing at the API. Each pull request gets a preview deploy.
+- **API:** one Render web service (free tier, Singapore) built from `deploy/Dockerfile` and described in `render.yaml`. Free instances have no private network, so the four services run as separate processes in one container (`deploy/run-all.mjs`), still talking over TCP. CORS allows only the Vercel domains. With Docker Compose, or on a paid plan, each service runs in its own container.
 - **Database:** Neon PostgreSQL in Singapore, one database per service (`dexa_auth`, `dexa_employee`, `dexa_attendance`). Migrations run on deploy.
+- **Data stays:** everything, photos included, is in Neon, so redeploys lose nothing (checked in production: a clock-in survived a redeploy).
 - **Secrets:** the database password and JWT secret live in Render's environment settings; the Render API key is a GitHub Actions secret. Nothing secret is in the repository.
 
 ## Project layout

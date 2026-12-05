@@ -7,10 +7,12 @@
 5. **CI** (`.github/workflows/ci.yml`) runs on every PR and on `main`:
    - backend build and unit tests,
    - web type check and build,
+   - web unit tests, and a check that the input limits file is identical in the API and the web app,
    - end-to-end smoke test against the full Docker Compose stack, on MySQL and on PostgreSQL,
+   - browser tests (Playwright) on a desktop and a phone profile,
    - the release image (the one production runs) started on PostgreSQL and smoke-tested.
 6. **Merge.** Merge commits keep each PR's commits visible in the history.
-7. **Deploy** (`.github/workflows/deploy.yml`). When CI passes on `main`, the Deploy workflow asks the Render API to deploy that exact commit, waits until the deploy is live and `/api/health` reports the new commit, then runs a read-only production check (`backend/scripts/prod-check.sh`).
+7. **Deploy** (`.github/workflows/deploy.yml`). When CI passes on `main`, the Deploy workflow asks the Render API to deploy that exact commit, waits until the deploy is live and `/api/health` reports the new commit, then runs a read-only production check (`backend/scripts/prod-check.sh`). Vercel deploys the web app from `main` on its own and builds a preview for every pull request.
 8. **Release.** Versions are tagged (`v1.0.0`) with notes in `CHANGELOG.md`.
 
 ## Run the checks locally
