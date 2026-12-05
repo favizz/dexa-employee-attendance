@@ -64,3 +64,10 @@ export async function expectNoSidewaysScroll(page: Page) {
     .slice(0, 5).map((el) => `${el.tagName.toLowerCase()}.${el.className}`));
   expect(offscreen, 'elements extend past the right edge of the screen').toEqual([]);
 }
+
+/** Takes the attendance selfie: inline on desktop; on a phone, the full-screen camera and then "Use photo". */
+export async function takeSelfie(page: Page) {
+  await page.getByRole('button', { name: 'Take photo' }).click();
+  if (isMobile(page)) await page.getByRole('button', { name: 'Use photo' }).click();
+  await expect(page.getByRole('img', { name: 'Your attendance photo' })).toBeVisible();
+}
