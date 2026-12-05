@@ -5,9 +5,12 @@ import { AuthImage } from '../components/AuthImage';
 import { CameraCapture } from '../components/CameraCapture';
 import { LiveClock } from '../components/LiveClock';
 import { useToast } from '../components/Toast';
+import { useWorkLocation, WorkLocationPanel } from '../components/WorkLocation';
+import { WorkModeBadge } from '../components/WorkModeBadge';
 import { Alert, Badge, Button, Field, Input, Modal, PageHeader } from '../components/ui';
 import { fmtDate, fmtDuration, fmtTime } from '../format';
 import { LIMITS } from '../limits';
+import { appendFix } from '../location';
 import type { Attendance, Schedule } from '../types';
 
 type Kind = 'in' | 'out';
@@ -23,6 +26,8 @@ export function LiveAttendance() {
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [viewing, setViewing] = useState<Kind | null>(null);
+  const location = useWorkLocation();
+  const located = location.state.status === 'ready';
 
   const load = useCallback(() => {
     api<{ schedule: Schedule; record: Attendance | null }>('/attendance/today')
@@ -37,8 +42,11 @@ export function LiveAttendance() {
   const submit = async () => {
     if (!kind || !photo) return;
     setBusy(true); setSubmitError(null);
+    const fix = await location.freshFix();
+    if (!fix) { setBusy(false); setSubmitError('Your location was older than a minute and is being checked again. Submit once it shows where you are.'); return; }
     const form = new FormData();
     form.append('photo', photo);
+    appendFix(form, fix);
     if (note.trim()) form.append('note', note.trim());
     try {
       const r = await api<Attendance>(`/attendance/clock-${kind}`, { method: 'POST', body: form });
@@ -64,10 +72,12 @@ export function LiveAttendance() {
               <b>{schedule ? `${schedule.shiftStart} - ${schedule.shiftEnd}` : '--:-- - --:--'}</b>
             </div>
           </div>
+          <WorkLocationPanel state={location.state} onRetry={location.check} />
           <div className="clock-buttons">
-            <Button onClick={() => open('in')} disabled={!schedule || clockedIn}><LogIn size={18} /> Clock In</Button>
-            <Button variant="secondary" onClick={() => open('out')} disabled={!schedule || !clockedIn || clockedOut}><LogOut size={18} /> Clock Out</Button>
+            <Button onClick={() => open('in')} disabled={!schedule || clockedIn || !located}><LogIn size={18} /> Clock In</Button>
+            <Button variant="secondary" onClick={() => open('out')} disabled={!schedule || !clockedIn || clockedOut || !located}><LogOut size={18} /> Clock Out</Button>
           </div>
+          {!located && !clockedOut && <p className="muted small clock-hint">Clocking in and out needs your location, so HR can see whether you work from home or the office.</p>}
           {clockedOut && <p className="done-note"><CheckCircle2 size={16} /> You're done for today. Thanks!</p>}
         </section>
 
@@ -86,6 +96,7 @@ export function LiveAttendance() {
                 <div className="log-meta">
                   <b>{fmtTime(record.clockInAt)}</b>
                   <Badge tone={record.status === 'LATE' ? 'red' : 'green'}>{record.status === 'LATE' ? 'Late' : 'On time'}</Badge>
+                  <WorkModeBadge loc={record.clockInLocation} mode={record.workMode} showDistance={false} />
                 </div>
               </li>
               {record.clockOutAt && (
@@ -98,6 +109,7 @@ export function LiveAttendance() {
                   <div className="log-meta">
                     <b>{fmtTime(record.clockOutAt)}</b>
                     <span className="muted small">Worked {fmtDuration(record.workMinutes)}</span>
+                    <WorkModeBadge loc={record.clockOutLocation} showDistance={false} />
                   </div>
                 </li>
               )}
