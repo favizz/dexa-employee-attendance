@@ -10,7 +10,11 @@ export class AuthController {
 
   @Public()
   @Get('health')
-  health() { return { ok: true, service: 'gateway', time: new Date().toISOString() }; }
+  health() {
+    // RENDER_GIT_COMMIT is set by Render; the deploy pipeline uses it to confirm which commit is live.
+    const version = process.env.APP_VERSION ?? process.env.RENDER_GIT_COMMIT ?? 'dev';
+    return { ok: true, service: 'gateway', version, time: new Date().toISOString() };
+  }
 
   @Public()
   @Post('auth/login')

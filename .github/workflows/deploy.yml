@@ -1,0 +1,57 @@
+name: Deploy
+
+# Continuous deployment: every commit on main that passes CI goes to production on Render.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  production:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.APP_URL }}
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+      - name: Deploy this commit on Render
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          SERVICE: ${{ vars.RENDER_SERVICE_ID }}
+        run: |
+          test -n "$RENDER_API_KEY" || { echo "::error::Secret RENDER_API_KEY is not set"; exit 1; }
+          test -n "$SERVICE" -a -n "$APP_URL" || { echo "::error::Variables RENDER_SERVICE_ID and APP_URL must be set"; exit 1; }
+          api() { curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" -H 'Content-Type: application/json' "$@"; }
+          id=$(api -X POST "https://api.render.com/v1/services/$SERVICE/deploys" -d "{\"commitId\":\"$SHA\"}" | node -pe 'JSON.parse(require("fs").readFileSync(0)).id')
+          echo "Render deploy $id for $SHA"
+          for i in $(seq 1 90); do
+            status=$(api "https://api.render.com/v1/services/$SERVICE/deploys/$id" | node -pe 'JSON.parse(require("fs").readFileSync(0)).status')
+            case "$status" in
+              live) echo "Deploy is live"; exit 0 ;;
+              build_failed|update_failed|pre_deploy_failed|canceled|deactivated) echo "::error::Render deploy ended as $status"; exit 1 ;;
+            esac
+            echo "waiting ($i): $status"; sleep 10
+          done
+          echo "::error::Render deploy did not finish within 15 minutes"; exit 1
+      - name: Wait until production runs this commit
+        run: |
+          for i in $(seq 1 90); do
+            live=$(curl -fsS "$APP_URL/api/health" | node -pe 'JSON.parse(require("fs").readFileSync(0)).version' 2>/dev/null || true)
+            if [ "$live" = "$SHA" ]; then echo "Live: $live"; exit 0; fi
+            echo "waiting ($i): live=${live:-unreachable}"; sleep 10
+          done
+          echo "::error::Production did not switch to $SHA within 15 minutes"; exit 1
+      - name: Production check (read only)
+        run: bash backend/scripts/prod-check.sh "$APP_URL/api"
