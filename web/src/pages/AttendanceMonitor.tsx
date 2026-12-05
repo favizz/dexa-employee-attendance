@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ClipboardList, Eye, Search } from 'lucide-react';
 import { api, qs } from '../api';
 import { LIMITS } from '../limits';
@@ -14,13 +15,15 @@ const LIMIT = 15;
 // HR view of submitted attendance. Read only by design: there are no edit or delete actions here.
 export function AttendanceMonitor() {
   const [departments, setDepartments] = useState<Department[]>([]);
-  const [from, setFrom] = useState(daysAgoYmd(6));
-  const [to, setTo] = useState(todayYmd());
+  // Filters can arrive in the URL (the dashboard numbers link here), e.g. ?from=2026-12-05&to=2026-12-05&status=LATE
+  const [params] = useSearchParams();
+  const [from, setFrom] = useState(params.get('from') ?? daysAgoYmd(6));
+  const [to, setTo] = useState(params.get('to') ?? todayYmd());
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
   const [departmentId, setDepartmentId] = useState('');
-  const [status, setStatus] = useState('');
-  const [workMode, setWorkMode] = useState('');
+  const [status, setStatus] = useState(params.get('status') ?? '');
+  const [workMode, setWorkMode] = useState(params.get('workMode') ?? '');
   const [page, setPage] = useState(1);
   const [data, setData] = useState<Paged<Attendance> | null>(null);
   const [loading, setLoading] = useState(true);

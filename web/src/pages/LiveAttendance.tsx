@@ -60,7 +60,7 @@ export function LiveAttendance() {
 
   return (
     <>
-      <PageHeader title="Live Attendance" subtitle="Clock in when you start working from home and clock out when you finish." />
+      <PageHeader title="Live Attendance" subtitle="Clock in when you start work and clock out when you finish. The time comes from the server." />
       {loadError && <Alert>{loadError}</Alert>}
       <div className="live-grid">
         <section className="card live-card">
@@ -82,7 +82,7 @@ export function LiveAttendance() {
         </section>
 
         <section className="card">
-          <h3 className="card-title">Today's attendance log</h3>
+          <div className="card-head"><h2 className="card-title">Today's attendance log</h2></div>
           {!record ? (
             <p className="muted log-empty">No activity yet. Clock in to start your day.</p>
           ) : (
