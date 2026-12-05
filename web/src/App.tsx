@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth';
 import { Layout } from './components/Layout';
 import { Dashboard } from './pages/Dashboard';
+import { Employees } from './pages/Employees';
 import { LiveAttendance } from './pages/LiveAttendance';
 import { Login } from './pages/Login';
 import { MyAttendance } from './pages/MyAttendance';
@@ -23,6 +24,7 @@ export function App() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/live-attendance" element={<LiveAttendance />} />
         <Route path="/my-attendance" element={<MyAttendance />} />
+        <Route path="/employees" element={<RequireAuth hr><Employees /></RequireAuth>} />
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
