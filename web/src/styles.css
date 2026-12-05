@@ -265,7 +265,9 @@ span.log-photo { display: inline-block; }
   .login-hero { display: none; }
   .form-grid { grid-template-columns: 1fr; }
   .toolbar > .input, .toolbar > select, .toolbar .field, .filters .field { width: 100%; }
-  .home-card { flex-wrap: wrap; }
+  .home-card { flex-direction: column; align-items: stretch; }
+  .home-card .stat-icon { display: none; }
+  .home-card .btn { width: 100%; }
   .live-time { font-size: 42px; }
 }
 
@@ -315,13 +317,16 @@ span.log-photo { display: inline-block; }
 /* ---------- phone: tables become cards ---------- */
 @media (max-width: 640px) {
   .table thead { display: none; }
-  .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
+  .table, .table tbody, .table tr, .table td { display: block; width: 100%; min-width: 0; }
   .table tr { border-bottom: 1px solid var(--border); padding: 10px 14px; }
   .table td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 4px 0; border: 0; text-align: right !important; }
   .table td::before { content: attr(data-label); color: var(--muted); font-size: 12px; text-align: left; flex-shrink: 0; }
   .table td[data-label=""]::before { content: none; }
   .table td:first-child { justify-content: flex-start; text-align: left !important; padding-bottom: 8px; }
   .table td:first-child::before { content: none; }
+  .table td > * { min-width: 0; }
+  .person, .person > div { min-width: 0; max-width: 100%; }
+  .person b, .person span { overflow-wrap: anywhere; }
   .table-scroll { overflow: visible; }
   .table-foot { flex-direction: column; gap: 8px; align-items: stretch; text-align: center; }
   .pager { justify-content: center; }
