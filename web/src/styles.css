@@ -332,7 +332,6 @@ span.log-photo { display: inline-block; }
   .pager { justify-content: center; }
   .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
 }
-}
 
 /* ---------- cold-start notice ---------- */
 .server-status {

@@ -35,14 +35,16 @@ check "get employee" 200 "$(code "$A/employees/$ID" -H "authorization: Bearer $H
 
 echo "Input limits (same rules as the forms)"
 emp() { code -X POST "$A/employees" -H "authorization: Bearer $HR" -H 'content-type: application/json' -d "$1"; }
-LONG121=$(printf 'A%.0s' $(seq 1 121)); LONG120="B$(printf 'c%.0s' $(seq 1 119))"
+LONG61="B$(printf 'c%.0s' $(seq 1 60))"; LONG60="B$(printf 'c%.0s' $(seq 1 59))"
 base() { echo "{\"fullName\":\"$1\",\"email\":\"$2\",\"departmentId\":2,\"jobPosition\":\"QA\",\"employmentStatus\":\"INTERN\",\"joinDate\":\"$3\",\"password\":\"$4\"${5:-}}"; }
 S=$(date +%s)
-check "name 121 chars rejected" 400 "$(emp "$(base "$LONG121" "l1$S@dexa.test" 2026-12-01 Welcome123)")"
-check "name 120 chars accepted" 201 "$(emp "$(base "$LONG120" "l2$S@dexa.test" 2026-12-01 Welcome123)")"
+check "name 61 chars rejected" 400 "$(emp "$(base "$LONG61" "l1$S@dexa.test" 2026-12-01 Welcome123)")"
+check "name 60 chars accepted" 201 "$(emp "$(base "$LONG60" "l2$S@dexa.test" 2026-12-01 Welcome123)")"
 check "name with digits rejected" 400 "$(emp "$(base "Budi 2" "l3$S@dexa.test" 2026-12-01 Welcome123)")"
 check "password 7 chars rejected" 400 "$(emp "$(base "Short Pass" "l4$S@dexa.test" 2026-12-01 Welcom1)")"
-check "join date before 1990 rejected" 400 "$(emp "$(base "Old Timer" "l5$S@dexa.test" 1989-12-31 Welcome123)")"
+check "join date before 1969 rejected" 400 "$(emp "$(base "Old Timer" "l5$S@dexa.test" 1968-12-31 Welcome123)")"
+check "phone with 8 digits rejected" 400 "$(emp "$(base "Short Phone" "l8$S@dexa.test" 2026-12-01 Welcome123 ',"phone":"02112345"')")"
+check "phone with 9 digits accepted" 201 "$(emp "$(base "Landline Phone" "l9$S@dexa.test" 2026-12-01 Welcome123 ',"phone":"021123456"')")"
 check "phone with letters rejected" 400 "$(emp "$(base "Phone Test" "l6$S@dexa.test" 2026-12-01 Welcome123 ',"phone":"0812abc"')")"
 check "unknown field rejected" 400 "$(emp "$(base "Extra Field" "l7$S@dexa.test" 2026-12-01 Welcome123 ',"salary":1')")"
 

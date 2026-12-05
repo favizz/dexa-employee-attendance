@@ -16,29 +16,36 @@ describe('validateEmployee (same limits as the API)', () => {
   it.each([
     ['fullName', name(LIMITS.fullName.min - 1), true],
     ['fullName', name(LIMITS.fullName.min), false],
-    ['fullName', name(LIMITS.fullName.max), false],
+    ['fullName', name(LIMITS.fullName.max), false], // 60: civil registry maximum
     ['fullName', name(LIMITS.fullName.max + 1), true],
+    ['fullName', 'Sukarno', false],
     ['fullName', 'Budi 2', true],
     ['fullName', "Siti Nur'aini", false],
     ['email', 'budi@', true],
     ['email', `${'a'.repeat(65)}@dexa.test`, true],
+    ['email', `${'a'.repeat(64)}@dexa.test`, false],
     ['phone', '', false],
-    ['phone', '12345', true],
-    ['phone', '123456', false],
-    ['phone', '1'.repeat(LIMITS.phone.max), false],
-    ['phone', '1'.repeat(LIMITS.phone.max + 1), true],
+    ['phone', '02112345', true], // 8 digits
+    ['phone', '021123456', false], // 9 digits
+    ['phone', '0812-3456-7890', false],
+    ['phone', '+62 812 3456 7890', false],
+    ['phone', '+123456789012345', false], // 15 digits
+    ['phone', '+1234567890123456', true], // 16 digits
+    ['phone', '812345678', true], // must start with 0 or +
     ['phone', '0812abc', true],
     ['jobPosition', 'Q', true],
     ['jobPosition', 'QA', false],
     ['jobPosition', 'x'.repeat(LIMITS.jobPosition.max + 1), true],
-    ['joinDate', '1989-12-31', true],
-    ['joinDate', '1990-01-01', false],
-    ['joinDate', '2027-12-05', false],
-    ['joinDate', '2027-12-06', true],
+    ['joinDate', '1968-12-31', true],
+    ['joinDate', '1969-01-01', false],
+    ['joinDate', '2027-03-05', false], // today + 90 days
+    ['joinDate', '2027-03-06', true],
     ['password', 'x'.repeat(LIMITS.password.min - 1), true],
     ['password', 'x'.repeat(LIMITS.password.min), false],
     ['password', 'x'.repeat(LIMITS.password.max), false],
     ['password', 'x'.repeat(LIMITS.password.max + 1), true],
+    ['password', '🔒'.repeat(18), false], // 72 bytes
+    ['password', '🔒'.repeat(18) + 'x', true], // 73 bytes
   ] as const)('%s = %j -> error: %s', (field, value, hasError) => {
     expect(Boolean(check({ [field]: value })[field])).toBe(hasError);
   });
