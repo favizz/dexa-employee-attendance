@@ -113,7 +113,7 @@ export function Help() {
       <aside className="help-aside card card-pad" aria-label="Attendance policy and contact">
         <h2 className="card-title">Quick reference</h2>
         <div className="today-rows">
-          <div className="today-row"><span>Working hours</span><b className="num">09:00 – 18:00 WIB</b></div>
+          <div className="today-row"><span>Working hours</span><b className="num">09:00–18:00 WIB</b></div>
           <div className="today-row"><span>Office HQ</span><b>Bintaro (150 m)</b></div>
           <div className="today-row"><span>Default home radius</span><b className="num">{LIMITS.homeRadiusM.default} m</b></div>
           <div className="today-row"><span>HR support</span><a href="mailto:hr@dexa.test">hr@dexa.test</a></div>

@@ -7,7 +7,7 @@ import { Column, DataTable } from '../components/DataTable';
 import { useSlashFocus } from '../components/DateRange';
 import { useToast } from '../components/Toast';
 import { Alert, Avatar, Badge, Button, EmptyState, Input, PageHeader, Select } from '../components/ui';
-import { EMPLOYMENT_LABEL, fmtDate } from '../format';
+import { EMPLOYMENT_LABEL, fmtDate, plural } from '../format';
 import type { Department, Employee, Paged } from '../types';
 import { EmployeeForm } from './EmployeeForm';
 
@@ -57,7 +57,7 @@ export function Employees() {
 
   return (
     <>
-      <PageHeader title="Employee Directory" subtitle={data ? `${data.total} employees` : undefined}
+      <PageHeader title="Employee Directory" subtitle={data ? plural(data.total, 'employee') : undefined}
         actions={<Button onClick={() => setEditing('new')} disabled={!departments.length}><Plus size={16} /> Add employee</Button>} />
       <div className="toolbar card">
         <div className="toolbar-row">
