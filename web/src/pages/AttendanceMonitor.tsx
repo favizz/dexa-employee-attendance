@@ -51,7 +51,7 @@ export function AttendanceMonitor() {
 
   const columns: Column<Attendance>[] = [
     { key: 'name', header: 'Employee', render: (a) => <div className="person"><Avatar name={a.employee?.fullName ?? '?'} size={32} /><div><b>{a.employee?.fullName ?? `#${a.employeeId}`}</b><span className="muted small">{a.employee?.employeeCode} · {a.employee?.departmentName}</span></div></div> },
-    { key: 'date', header: 'Date', render: (a) => fmtDate(a.workDate, { day: '2-digit', month: 'short', year: 'numeric' }) },
+    { key: 'date', header: 'Date', render: (a) => <span className="nowrap">{fmtDate(a.workDate, { day: '2-digit', month: 'short', year: 'numeric' })}</span> },
     { key: 'in', header: 'Clock in', render: (a) => fmtTime(a.clockInAt) },
     { key: 'out', header: 'Clock out', render: (a) => fmtTime(a.clockOutAt) },
     { key: 'dur', header: 'Work hours', phone: 'hide', render: (a) => fmtDuration(a.workMinutes) },

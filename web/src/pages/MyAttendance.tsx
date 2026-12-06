@@ -6,7 +6,7 @@ import { DateRange } from '../components/DateRange';
 import { PhotoCell } from '../components/PhotoCell';
 import { WorkModeBadge } from '../components/WorkModeBadge';
 import { Alert, Badge, EmptyState, PageHeader } from '../components/ui';
-import { daysAgoYmd, fmtDate, fmtDuration, fmtTime, todayYmd } from '../format';
+import { daysAgoYmd, fmtDate, fmtDuration, fmtTime, plural, todayYmd } from '../format';
 import type { Attendance } from '../types';
 
 export function MyAttendance() {
@@ -44,7 +44,7 @@ export function MyAttendance() {
 
   return (
     <>
-      <PageHeader title="My Attendance Log" subtitle={`${rows.length} days recorded · ${late} late`} />
+      <PageHeader title="My Attendance Log" subtitle={`${plural(rows.length, 'day')} recorded · ${late} late`} />
       <section className="card summary summary-4" aria-label="Period summary">
         <div className="sum"><span>Days recorded</span><b>{loading ? '-' : rows.length}</b><small>{wfh} WFH · {wfo} WFO</small></div>
         <div className="sum"><span>On time</span><b>{loading ? '-' : onTime}</b><small>{rows.length ? `${Math.round((onTime / rows.length) * 100)}% of period` : ' '}</small></div>

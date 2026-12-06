@@ -38,7 +38,7 @@ export function Login() {
             <li><MapPin size={16} /><span><b>WFH &amp; WFO detection</b><small>Automatic home, office, and outside location tagging</small></span></li>
             <li><ClipboardCheck size={16} /><span><b>Real-time HR monitoring</b><small>Read-only audit log with photo review and filters</small></span></li>
           </ul>
-          <div className="login-aside-foot">Standard shift · 09:00 – 18:00 WIB</div>
+          <div className="login-aside-foot">Standard shift · 09:00–18:00 WIB</div>
         </aside>
 
         <div className="login-box">

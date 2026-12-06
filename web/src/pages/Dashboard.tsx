@@ -7,7 +7,7 @@ import { Column, DataTable } from '../components/DataTable';
 import { LiveClock } from '../components/LiveClock';
 import { WorkModeBadge } from '../components/WorkModeBadge';
 import { Alert, Avatar, Badge, EmptyState, PageHeader } from '../components/ui';
-import { daysAgoYmd, fmtDate, fmtDuration, fmtTime, todayYmd } from '../format';
+import { daysAgoYmd, fmtDate, fmtDuration, fmtTime, greetingFor, shiftRange, todayYmd, TZ } from '../format';
 import type { Attendance, Paged, Schedule } from '../types';
 
 interface Summary {
@@ -15,10 +15,7 @@ interface Summary {
   today: { date: string; present: number; onTime: number; late: number; clockedOut: number; notClockedIn: number; byMode?: { wfh: number; wfo: number; outside: number; unverified: number } };
 }
 
-const greeting = () => {
-  const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
-  return h < 11 ? 'Good morning' : h < 15 ? 'Good afternoon' : 'Good evening';
-};
+const greeting = () => greetingFor(Number(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' }).format(new Date())));
 
 /** Today at a glance for the signed-in person, with the way to Live Attendance. */
 function TodayWidget({ isHr }: { isHr: boolean }) {
@@ -38,7 +35,7 @@ function TodayWidget({ isHr }: { isHr: boolean }) {
         </div>
         <LiveClock serverTime={today?.schedule.serverTime} />
         <div className="today-rows">
-          <div className="today-row"><span>Schedule</span><b className="num">{today ? `${today.schedule.shiftStart} - ${today.schedule.shiftEnd}` : '--:--'}</b></div>
+          <div className="today-row"><span>Schedule</span><b className="num">{today ? shiftRange(today.schedule.shiftStart, today.schedule.shiftEnd) : '--:--'}</b></div>
           <div className="today-row"><span>Clock in</span><b className="num">{r ? fmtTime(r.clockInAt) : '--:--'}</b></div>
           <div className="today-row"><span>Clock out</span><b className="num">{r?.clockOutAt ? fmtTime(r.clockOutAt) : '--:--'}</b></div>
           {r && <div className="today-row"><span>Location</span><WorkModeBadge loc={r.clockInLocation} mode={r.workMode} showDistance={false} /></div>}

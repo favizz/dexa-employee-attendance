@@ -9,7 +9,7 @@ import { useToast } from '../components/Toast';
 import { useWorkLocation, WorkLocationPanel } from '../components/WorkLocation';
 import { WorkModeBadge } from '../components/WorkModeBadge';
 import { Alert, Badge, Button, Field, Input, Modal, PageHeader } from '../components/ui';
-import { daysAgoYmd, fmtDate, fmtDuration, fmtTime, todayYmd, TZ, WORK_MODE_LABEL } from '../format';
+import { daysAgoYmd, fmtDate, fmtDuration, fmtTime, shiftRange, timeSpan, todayYmd, TZ, WORK_MODE_LABEL } from '../format';
 import { LIMITS } from '../limits';
 import { appendFix } from '../location';
 import type { Attendance, Schedule } from '../types';
@@ -84,7 +84,7 @@ export function LiveAttendance() {
             <CalendarClock size={18} />
             <div>
               <span className="muted">Normal shift · {schedule ? fmtDate(schedule.workDate, { day: '2-digit', month: 'short', year: 'numeric' }) : '...'}</span>
-              <b>{schedule ? `${schedule.shiftStart} - ${schedule.shiftEnd} WIB` : '--:-- - --:--'}</b>
+              <b>{schedule ? `${shiftRange(schedule.shiftStart, schedule.shiftEnd)} WIB` : '--:--–--:--'}</b>
             </div>
           </div>
           <WorkLocationPanel state={location.state} onRetry={location.check} />
@@ -149,7 +149,7 @@ export function LiveAttendance() {
                   <li key={a.id}>
                     <div className="recent-day">
                       <b>{fmtDate(a.workDate, { weekday: 'short', day: '2-digit', month: 'short' })}</b>
-                      <span className="muted small num">{fmtTime(a.clockInAt)} – {fmtTime(a.clockOutAt)} ({fmtDuration(a.workMinutes)})</span>
+                      <span className="muted small num">{timeSpan(a.clockInAt, a.clockOutAt, a.workMinutes)}</span>
                     </div>
                     <div className="recent-badges">
                       <Badge tone={a.status === 'LATE' ? 'red' : 'green'}>{a.status === 'LATE' ? 'Late' : 'On time'}</Badge>
