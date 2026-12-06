@@ -17,7 +17,7 @@
   --primary: #2457c5;
   --primary-hover: #1c49a8;
   --primary-soft: #eef3fd;
-  --green: #17733f; /* 5.1:1 on --green-soft, so green badges pass AA */
+  --green: #17733f; /* 5.3:1 on --green-soft, 5.9:1 on white (WCAG AA) */
   --green-soft: #e8f5ee;
   --amber: #8a5300;
   --amber-soft: #fdf3e1;
