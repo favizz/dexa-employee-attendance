@@ -7,16 +7,27 @@ My submission for the Dexa Group fullstack developer skill test. It is a WFH att
 
 **Stack:** NestJS 11 (TypeScript) microservices over TCP, MySQL 8.4 (PostgreSQL also supported), React 18 + Vite. Everything runs with Docker Compose.
 
-**Live demo:** https://dexa-employee-attendance.vercel.app (web on Vercel, API on Render, data on Neon). The free API sleeps when idle; the first visit after a quiet spell shows "Waking up the server" for up to a minute. Demo accounts are below.
+## Try it in one minute
+
+**Live demo:** https://dexa-employee-attendance.vercel.app (web on Vercel, API on Render, data on Neon)
+
+| Role | Email | Password |
+| --- | --- | --- |
+| HR admin | `hr@dexa.test` | `Password123!` |
+| Employee | `budi@dexa.test` (also `sari@`, `andi@`, `dewi@`) | `Password123!` |
+
+- The free API sleeps when idle. The first visit after a quiet spell shows "Waking up the server" for up to a minute.
+- The demo holds two working weeks of history (23 Nov to 4 Dec 2026) for all five accounts: mostly on time, a few late, a mix of WFH and WFO. Today starts empty, so you can clock in yourself. The demo selfies are plain avatars with each person's initials.
+- As an employee: **Live Attendance** → allow camera and location → **Clock In**. As HR: **Attendance Monitoring** shows it at once, with the photo and WFH/WFO tag.
 
 **Full documentation** (features, technology choices, input rules, tests, performance, scalability): [DOCUMENTATION.md](DOCUMENTATION.md).
 
 [![CI](https://github.com/favizz/dexa-employee-attendance/actions/workflows/ci.yml/badge.svg)](https://github.com/favizz/dexa-employee-attendance/actions/workflows/ci.yml)
 [![Deploy](https://github.com/favizz/dexa-employee-attendance/actions/workflows/deploy.yml/badge.svg)](https://github.com/favizz/dexa-employee-attendance/actions/workflows/deploy.yml)
 
-| Phone: Live Attendance | Phone: camera | Desktop: HR dashboard |
+| Phone: Live Attendance | Phone: camera | Desktop: HR attendance monitoring |
 | --- | --- | --- |
-| ![Live attendance on a phone, at home](docs/screenshots/mobile-live-attendance.png) | ![Full-screen camera with the shutter in the thumb zone](docs/screenshots/mobile-camera.png) | ![HR dashboard on a desktop](docs/screenshots/desktop-dashboard.png) |
+| ![Live attendance on a phone, at home](docs/screenshots/mobile-live-attendance.png) | ![Full-screen camera with the shutter in the thumb zone](docs/screenshots/mobile-camera.png) | ![Attendance monitoring on a desktop](docs/screenshots/desktop-attendance.png) |
 
 On a phone the app uses a Talenta-style mobile layout (bottom tabs, sheet dialogs, cards instead of tables, full-screen portrait camera with the shutter in the thumb zone) and can be installed to the home screen. On a desktop it uses Talenta's web layout (sidebar, top bar, profile menu). Each clock-in is tagged **WFH**, **WFO** or **Outside** from the device location.
 
@@ -28,12 +39,7 @@ On a phone the app uses a Talenta-style mobile layout (bottom tabs, sheet dialog
 docker compose up --build
 ```
 
-Open http://localhost:8080 and sign in with a demo account. Every account's password is `Password123!`.
-
-| Role | Email |
-| --- | --- |
-| HR admin | `hr@dexa.test` |
-| Employee | `budi@dexa.test`, `sari@dexa.test`, `andi@dexa.test`, `dewi@dexa.test` |
+Open http://localhost:8080 and sign in with one of the demo accounts above (password `Password123!`).
 
 On the first start MySQL creates one empty database per service (`db/mysql/init.sql`); each service then creates its tables and demo data with its migrations. To start over with clean data, run `docker compose down -v`.
 
@@ -73,7 +79,7 @@ npm run prod-check -- https://dexa-employee-attendance.onrender.com/api   # read
 npm run load-test -- http://localhost:3000/api   # latency percentiles and throughput
 
 cd ../web
-npm test                                      # unit tests for the form rules
+npm test                                      # unit tests for the form rules and display formats
 npx playwright install chromium && npx playwright test   # browser tests on desktop and a phone profile
 ```
 
@@ -100,12 +106,12 @@ CI runs all of this on every pull request, with the end-to-end tests on both MyS
  ┌──────────────┐  TCP   ┌──────────────┐   dexa_auth        users
  │   gateway    │──────▶│ auth-service  │──────────────────▶ (bcrypt, roles)
  │  HTTP :3000  │        └──────────────┘
- │ validation,  │  TCP   ┌──────────────┐   dexa_employee    departments, employees
- │ JWT, roles,  │──────▶│employee-svc   │──────────────────▶
+ │ validation,  │  TCP   ┌──────────────┐   dexa_employee    departments, employees,
+ │ JWT, roles,  │──────▶│employee-svc   │──────────────────▶ offices
  │ uploads      │        └──────────────┘
  │              │  TCP   ┌──────────────┐   dexa_attendance  attendances,
- │              │──────▶│attendance-svc │──────────────────▶ attendance_photos
- └──────────────┘        └──────────────┘
+ │              │──────▶│attendance-svc │──────────────────▶ attendance_photos,
+ └──────────────┘        └──────────────┘                    attendance_locations
 ```
 
 - **Gateway** (`backend/apps/gateway`) is the only HTTP entry point. It validates input (class-validator), checks the JWT and role, receives uploads, and composes answers from several services, for example attendance rows enriched with employee names.
@@ -123,12 +129,13 @@ All routes are under `/api` and need `Authorization: Bearer <token>`, except log
 | POST | `/auth/login` | public | Returns a token, the user and the employee profile |
 | GET | `/me` | signed in | Current user and profile |
 | GET | `/attendance/today` | signed in | Today's schedule, server time and own record |
-| POST | `/attendance/clock-in` | signed in | multipart: `photo` (JPEG, PNG or WebP, 5 MB max) and an optional `note` |
+| POST | `/attendance/location-check` | signed in | `latitude`, `longitude`, `accuracy`: answers WFH, WFO or Outside and the distance, before clocking in |
+| POST | `/attendance/clock-in` | signed in | multipart: `photo` (JPEG, PNG or WebP, 5 MB max), `latitude`, `longitude`, `accuracy` and an optional `note` |
 | POST | `/attendance/clock-out` | signed in | Same fields as clock-in |
 | GET | `/attendance/me?from&to` | signed in | Own history (last 30 days by default) |
 | GET | `/attendance/:id/photo/:in\|out` | owner or HR | The photo itself |
 | GET | `/employees?search&departmentId&status&page&limit` | HR | Employee directory |
-| GET / POST / PATCH | `/employees`, `/employees/:id` | HR | Read, create (also creates the login) or update (profile, access, status, password reset) |
+| GET / POST / PATCH | `/employees`, `/employees/:id` | HR | Read, create (also creates the login) or update (profile, home area, access, status, password reset) |
 | GET | `/departments` | HR | Department list |
 | GET | `/attendance?from&to&search&departmentId&status&page&limit` | HR | All attendance, read only |
 | GET | `/dashboard/summary` | HR | Today's counts |
@@ -138,6 +145,7 @@ All routes are under `/api` and need `Authorization: Bearer <token>`, except log
 - **The server sets attendance time.** The client never sends a timestamp, so changing the device clock cannot fake attendance. The live clock on the page is synced to the server time.
 - **Work days follow the company time zone** (`APP_TIMEZONE=Asia/Jakarta`), not the server's: a clock-in at 06:30 WIB counts on that WIB date. Times are stored in UTC.
 - **Late rule:** a clock-in after `SHIFT_START` (09:00) is marked late. Shift times come from environment settings.
+- **WFH or WFO from the location:** each clock-in and clock-out is compared with the employee's home area and the offices, and tagged WFH, WFO, Outside or Unverified. Coordinates are stored rounded and never returned by the API; only the tag and the distance are.
 - **One record per employee per day.** A unique key enforces it, even when two clock-ins race. Clock-out uses a conditional update for the same reason.
 - **Photos are private and stored in the database.** They are checked by their file content, not only by the declared type, and saved by the attendance service in the same transaction as the clock-in or clock-out, so a record never lacks its photo and containers keep no state. Only the owner or HR can view them; the frontend loads them with the token (`AuthImage`).
 - **HR cannot lock themselves out:** an HR admin cannot deactivate themselves or remove their own HR access. Deactivated employees cannot sign in, and their attendance history is kept.
@@ -169,8 +177,9 @@ backend/                NestJS monorepo
   apps/attendance       clock in/out, photos, summaries
   libs/common           message patterns, roles, RPC + DB + time helpers
   scripts/              smoke test, readiness wait, read-only production check
+backend/apps/*/src/migrations   schema + demo data, per service
 web/                    React + Vite frontend (served by nginx in Docker)
-  apps/*/src/migrations schema + demo data, per service
+  e2e/                  Playwright browser tests
 db/mysql, db/postgres   create the empty databases for Docker
 deploy/                 single-container release image for Render
 .github/workflows       CI and continuous deployment

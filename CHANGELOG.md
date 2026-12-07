@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.2.1
+
+- **Fixes:** the dashboard greeting said "Good evening" from 15:00 (now from 18:00); "1 days recorded" and "1 employees"; shift times written one way everywhere (09:00–18:00); an open day reads "In 19:16, not clocked out".
+- **Design audit:** checked every page on desktop and phone with the Impeccable detector (8 findings, now 0): no accent stripes on rounded cards, no cards inside cards, green badges pass WCAG AA contrast, a clearer type scale on phones.
+- **Live demo data:** test records replaced with two working weeks of history for all demo accounts.
+- **README:** a one-minute start for reviewers, current screenshots, the location endpoint and tables.
+
 ## v1.2.0
 
 - **WFH or WFO from the location:** every clock-in and clock-out is checked against the employee's home (dummy demo areas) and the offices: WFH, WFO, Outside or Unverified. Coordinates are stored rounded and never returned by the API.
